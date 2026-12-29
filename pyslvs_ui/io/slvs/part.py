@@ -75,8 +75,8 @@ def slvs2_part(vpoints: List[VPoint], radius: float, file_name: str) -> None:
 
     # Frame (p1, p2, p3) -> ((p1, p2), (p3, p1), (p3, p2))
     frame: List[_CoordsPair] = [(
-        Coord(centers[-2][0], centers[-2][1]),
-        Coord(centers[-1][0], centers[-1][1]),
+        Coord(centers[0][0], centers[0][1]),
+        Coord(centers[1][0], centers[1][1]),
     )]
     for x, y in centers[2:]:
         frame.append((frame[0][0], Coord(x, y)))
