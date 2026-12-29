@@ -17,7 +17,7 @@ from qtpy.QtWidgets import (
     QDialog,
     QMessageBox,
     QFileDialog,
-    QTextEdit,
+    QLineEdit,
     QWidget,
     QLabel,
     QComboBox,
@@ -35,9 +35,9 @@ from .dxf import DXF_VERSIONS, DXF_VERSIONS_MAP, dxf_frame, dxf_boundary
 from .output_option_ui import Ui_Dialog
 
 
-def _get_name(widget: QTextEdit, *, ispath: bool = False) -> str:
+def _get_name(widget: QLineEdit, *, ispath: bool = False) -> str:
     """Return the file name of widget."""
-    text = widget.toPlainText()
+    text = widget.text()
     place_text = widget.placeholderText()
     if ispath:
         return text if isdir(text) else place_text
