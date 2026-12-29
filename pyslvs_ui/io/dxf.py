@@ -15,6 +15,7 @@ from typing import Tuple, Sequence, Iterable, Callable, Dict, List
 from math import degrees, atan2
 import ezdxf
 from ezdxf.lldxf.const import versions_supported_by_new, acad_release
+from ezdxf.units import MM
 from pyslvs import VPoint, VLink
 from pyslvs_ui.graphics import convex_hull
 from .slvs import boundary_loop
@@ -31,7 +32,7 @@ def dxf_frame(
     file_name: str
 ):
     """Create frame sketch only."""
-    dwg = ezdxf.new(version)
+    dwg = ezdxf.new(version, units=MM)
     msp = dwg.modelspace()
 
     for p1, p2 in v_to_slvs():
@@ -58,7 +59,7 @@ def dxf_boundary(
             else:
                 vlinks[link] = [i]
 
-    dwg = ezdxf.new(version)
+    dwg = ezdxf.new(version, units=MM)
     msp = dwg.modelspace()
 
     # _Interval: Offset with x axis.
