@@ -192,7 +192,7 @@ def slvs2_part(vpoints: List[VPoint], radius: float, file_name: str) -> None:
     point_num = [[] for _ in range(len(boundary))]
     # The number of same lines
     line_num = [[] for _ in range(len(boundary))]
-    segment_processing(boundary)
+    segment_processing(boundary, is_frame=False)
     # The number of circles
     circles = []
 
