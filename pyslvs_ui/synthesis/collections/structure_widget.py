@@ -87,7 +87,7 @@ class StructureWidget(QWidget, Ui_Form):
         if QMessageBox.question(
             self,
             "Delete",
-            "Sure to remove all your collections?"
+            "Remove all your collections?"
         ) != QMessageBox.Yes:
             return
         self.clear()
@@ -365,7 +365,7 @@ class StructureWidget(QWidget, Ui_Form):
         if QMessageBox.question(
             self,
             "Delete",
-            f"Sure to remove #{row} from your collections?"
+            f"Remove #{row} from your collections?"
         ) != QMessageBox.Yes:
             return
         self.collection_list.takeItem(row)

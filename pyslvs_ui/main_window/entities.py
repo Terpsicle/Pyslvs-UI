@@ -567,7 +567,7 @@ class EntitiesMethodInterface(MainWindowBase, ABC):
         new_expr = []
         for vp in expr:
             if isnan(vp.x) or isnan(vp.y):
-                QMessageBox.warning(self, "Solved error", "Invalid dimension.")
+                QMessageBox.warning(self, "Solved error", "These sizes can not form a mechanism.")
                 return
             x = vp.c[0, 0] * l1
             y = vp.c[0, 1] * l1
@@ -618,7 +618,7 @@ class EntitiesMethodInterface(MainWindowBase, ABC):
             result = system.solve()
         except ValueError:
             QMessageBox.warning(self, "Solved error",
-                                "The condition is not valid.")
+                                "These lengths can not form a mechanism.")
             return
         self.cmd_stack.beginMacro(f"Set link length:{set(data)}")
         for row, c in enumerate(result):
@@ -811,7 +811,7 @@ class EntitiesMethodInterface(MainWindowBase, ABC):
             QMessageBox.warning(
                 self,
                 "Points alignment",
-                "No selected points with this operation."
+                "Select the points to line up first."
             )
             return
         if self.alignment_mode == 0:

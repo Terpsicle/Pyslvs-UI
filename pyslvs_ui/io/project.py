@@ -155,7 +155,7 @@ class ProjectWidget(QWidget, Ui_Form):
     def read(self, file_name: str) -> None:
         """Load database commit."""
         if not QFileInfo(file_name).isFile():
-            QMessageBox.warning(self, "File not exist", "The path is invalid.")
+            QMessageBox.warning(self, "File not found", "The file does not exist.")
             return
         if YamlEditor.test(file_name):
             self.yaml_editor.load(file_name)

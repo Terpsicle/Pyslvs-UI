@@ -103,7 +103,7 @@ class CollectionsDialog(QDialog, Ui_Dialog):
             QMessageBox.warning(
                 self,
                 "Profile name",
-                "Can not use blank string to rename."
+                "The name can not be blank."
             )
             return
 
@@ -131,7 +131,7 @@ class CollectionsDialog(QDialog, Ui_Dialog):
             QMessageBox.warning(
                 self,
                 "Profile name",
-                "Can not use blank string to rename."
+                "The name can not be blank."
             )
             return
 
@@ -188,7 +188,7 @@ class CollectionsDialog(QDialog, Ui_Dialog):
         try:
             collection = self.get_collection()
         except ValueError as error:
-            QMessageBox.warning(self, "Mechanism not support.", str(error))
+            QMessageBox.warning(self, "Mechanism not supported", str(error))
             return
 
         num = 0

@@ -180,7 +180,7 @@ class StructureSynthesis(QWidget, Ui_Form):
             f"Link assortment:\n{link_assortment(graph)}\n"
             f"Contracted link assortment:\n{contracted_link_assortment(graph)}"
             if graph.edges else
-            "Is a empty graph."
+            "The graph is empty."
         )
 
     def __adjust_structure_data(self) -> None:

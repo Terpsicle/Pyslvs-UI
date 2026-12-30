@@ -48,6 +48,7 @@ class OutputDialog(QDialog, Ui_Dialog, metaclass=QABCMeta):
     """Output dialog template."""
     format_name: str = ""
     format_icon: str = ""
+    format_suffix: str = ""
     assembly_description: str = ""
     frame_description: str = ""
 
@@ -65,8 +66,9 @@ class OutputDialog(QDialog, Ui_Dialog, metaclass=QABCMeta):
         self.setupUi(self)
         self.setWindowFlags(self.windowFlags()
                             & ~Qt.WindowContextHelpButtonHint)
-        self.setWindowTitle(f"Export {self.format_name} module project")
+        self.setWindowTitle(f"Export to {self.format_name}")
         self.setWindowIcon(QIcon(QPixmap(f"icons:{self.format_icon}")))
+        self.filename_suffix_label.setText(self.format_suffix)
         self.assembly_label.setText(self.assembly_description)
         self.frame_label.setText(self.frame_description)
         self.path_edit.setPlaceholderText(env)
@@ -111,13 +113,11 @@ class OutputDialog(QDialog, Ui_Dialog, metaclass=QABCMeta):
         raise NotImplementedError
 
     def exist_warning(self, name: str, *, folder: bool = False) -> None:
-        """Show the "file is exist" message box."""
+        """Show the "file already exists" message box."""
         QMessageBox.warning(
             self,
-            f"{'Folder' if folder else 'File'} exist",
-            f"The folder named {name} is exist."
-            if folder else
-            f"The file {name} is exist."
+            f"{'Folder' if folder else 'File'} already exists",
+            f"The {'folder' if folder else 'file'} \"{name}\" already exists."
         )
 
 
@@ -125,10 +125,11 @@ class SlvsOutputDialog(OutputDialog):
     """Dialog for Solvespace format."""
     format_name = "Solvespace"
     format_icon = "solvespace.png"
-    assembly_description = ("The part sketchs file will be generated "
-                            "automatically with target directory.")
-    frame_description = ("There is only sketch file of main mechanism "
-                         "will be generated.")
+    format_suffix = ".slvs"
+    assembly_description = ("One file for each link, plus one for the whole "
+                            "mechanism. Hole diameter equals the corner "
+                            "radius.")
+    frame_description = "One file with the center lines of the mechanism."
 
     def __init__(self, *args):
         super(SlvsOutputDialog, self).__init__(*args)
@@ -177,8 +178,11 @@ class DxfOutputDialog(OutputDialog):
     """Dialog for DXF format."""
     format_name = "DXF"
     format_icon = "dxf.png"
-    assembly_description = "The sketch of the parts will include in the file."
-    frame_description = "There is only wire frame will be generated."
+    format_suffix = ".dxf"
+    assembly_description = ("The outline and holes of every moving link, laid "
+                            "out side by side. Hole diameter equals the "
+                            "corner radius.")
+    frame_description = "The center lines of the mechanism."
 
     def __init__(self, *args):
         """Type name: "DXF module"."""
@@ -197,12 +201,13 @@ class DxfOutputDialog(OutputDialog):
         layout.addWidget(self.version_option)
         self.main_layout.insertLayout(3, layout)
         # Parts interval
-        self.use_interval = QCheckBox("Parts interval:", self)
+        self.use_interval = QCheckBox("Gap between parts:", self)
         self.use_interval.setCheckState(Qt.Checked)
         self.use_interval.setSizePolicy(QSizePolicy.Fixed,
                                         QSizePolicy.Preferred)
         self.interval_option = QDoubleSpinBox(self)
         self.interval_option.setValue(10)
+        self.interval_option.setSuffix(" mm")
         self.use_interval.stateChanged.connect(self.interval_option.setEnabled)
         layout = QHBoxLayout()
         layout.addWidget(self.use_interval)

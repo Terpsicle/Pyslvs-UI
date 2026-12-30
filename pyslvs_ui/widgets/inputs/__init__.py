@@ -218,8 +218,8 @@ class InputsWidget(QWidget, Ui_Form):
         if self.dof() <= self.input_count():
             QMessageBox.warning(
                 self,
-                "Wrong DOF",
-                "The number of variable must no more than degrees of freedom."
+                "Too many inputs",
+                "This mechanism already has all the inputs it needs."
             )
             return
         # Check same link
@@ -227,7 +227,7 @@ class InputsWidget(QWidget, Ui_Form):
             QMessageBox.warning(
                 self,
                 "Wrong pair",
-                "The base point and driver point should at the same link."
+                "The base point and driver point must be on the same link."
             )
             return
         # Check repeated pairs
@@ -236,7 +236,7 @@ class InputsWidget(QWidget, Ui_Form):
                 QMessageBox.warning(
                     self,
                     "Wrong pair",
-                    "There already have a same pair."
+                    "This input has already been added."
                 )
                 return
         if p0 == p1:
@@ -645,7 +645,7 @@ class InputsWidget(QWidget, Ui_Form):
                 row += 1
                 plot[button.text()] = value()
         if row < 1:
-            QMessageBox.warning(self, "No target", "No any plotting target.")
+            QMessageBox.warning(self, "Nothing to plot", "Choose something to plot first.")
             return
         polar = self.p_coord_sys.isChecked()
         col = 1

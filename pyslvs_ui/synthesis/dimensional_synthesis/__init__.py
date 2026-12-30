@@ -183,7 +183,7 @@ class Optimizer(QWidget, Ui_Form):
             if QMessageBox.question(
                 self,
                 "Clear path",
-                "Are you sure to clear the current path?"
+                "Clear the current path?"
             ) != QMessageBox.Yes:
                 return
         self.current_path().clear()
@@ -427,7 +427,7 @@ class Optimizer(QWidget, Ui_Form):
                 self,
                 "Elliptical Fourier Descriptor",
                 "An even distribution will make the comparison more accurate.\n"
-                "Do you make sure yet?",
+                "Do you want to continue?",
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.Yes
             ) == QMessageBox.No:

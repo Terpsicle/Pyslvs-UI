@@ -83,7 +83,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
         parser = SlvsParser(file_name)
         if not parser.is_valid():
             QMessageBox.warning(self, "Format error",
-                                "The format is not support.")
+                                "This file format is not supported.")
             return
         groups = parser.get_groups()
         if not groups:
@@ -94,7 +94,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             self,
             "Solvespace groups",
             "Choose a group:\n"
-            "(Please know that the group must contain a sketch only.)",
+            "(The group must contain only a sketch.)",
             ["@".join(g) for g in groups],
             0,
             False
@@ -227,7 +227,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             QMessageBox.warning(
                 self,
                 "Loading failed",
-                "Your link is in an incorrect format."
+                "The link is not in the right format."
             )
             return
         try:
@@ -259,7 +259,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             QMessageBox.warning(
                 self,
                 "Loading failed",
-                "Your link is in an incorrect format."
+                "The link is not in the right format."
             )
         else:
             self.parse_expression(expr)
@@ -270,7 +270,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             args_list = parse_params(expr)
         except LarkError:
             QMessageBox.warning(self, "Loading failed",
-                                "Your expression is in an incorrect format.")
+                                "The expression is not in the right format.")
         else:
             for args in args_list:
                 links = args.links.split(',')
@@ -324,7 +324,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             QMessageBox.warning(
                 self,
                 "Invalid file suffix",
-                "Only support '*.pyslvs' or '*.slvs'."
+                "Only '*.pyslvs' and '*.slvs' files are supported."
             )
             return
 
@@ -403,7 +403,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
                 info = QFileInfo(file_name)
                 if info.isFile() and QMessageBox.question(
                     self,
-                    "File exist",
+                    "File already exists",
                     f"{file_name} already exists.\nDo you want to replace it?"
                 ) == QMessageBox.No:
                     return ""
@@ -447,8 +447,8 @@ class IOMethodInterface(ActionMethodInterface, ABC):
         size = size_format(QFileInfo(file_name).size())
         QMessageBox.information(
             self,
-            f"Initial Saved: {title}",
-            f"Successfully saved:\n{file_name}\n"
+            f"Saved: {title}",
+            f"Saved to:\n{file_name}\n"
             f"Size: {size}"
         )
         logger.info(f"Saved: [\"{file_name}\"] ({size})")
@@ -501,7 +501,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
         QMessageBox.information(
             self,
             "Captured!",
-            "Canvas widget picture is copy to clipboard."
+            "The picture was copied to the clipboard."
         )
 
     @Slot()
@@ -552,7 +552,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
         if url:
             if QMessageBox.question(
                 self,
-                "Pyslvs has update",
+                "Update available",
                 "Do you want to get it from Github?"
             ) == QMessageBox.Yes:
                 self.__open_url(url)
@@ -578,8 +578,8 @@ class IOMethodInterface(ActionMethodInterface, ABC):
 
         reply = QMessageBox.question(
             self,
-            "Message",
-            "Are you sure to quit?\nAny changes won't be saved.",
+            "Unsaved changes",
+            "Do you want to save your changes?",
             (QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel),
             QMessageBox.Save
         )
@@ -637,7 +637,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             QMessageBox.warning(
                 self,
                 "Invalid file suffix",
-                "Only support '*.pyslvs' or '*.slvs'."
+                "Only '*.pyslvs' and '*.slvs' files are supported."
             )
 
     @Slot(int)

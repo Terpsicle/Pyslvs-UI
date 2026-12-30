@@ -77,13 +77,13 @@ class StorageMethodInterface(SolverMethodInterface, ABC):
             QMessageBox.warning(
                 self,
                 "Loading failed",
-                "Your expression is in an incorrect format."
+                "The expression is not in the right format."
             )
             return False
         name, ok = QInputDialog.getText(
             self,
             "Storage",
-            "Please input name tag:"
+            "Name:"
         )
         if not ok:
             return False
@@ -119,7 +119,7 @@ class StorageMethodInterface(SolverMethodInterface, ABC):
         if QMessageBox.question(
             self,
             "Storage",
-            "Restore mechanism will overwrite the canvas.\n"
+            "Restoring this mechanism will replace the current drawing.\n"
             "Do you want to continue?"
         ) != QMessageBox.Yes:
             return
