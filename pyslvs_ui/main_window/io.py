@@ -624,20 +624,9 @@ class IOMethodInterface(ActionMethodInterface, ABC):
             self.settings.setValue(field.name, getattr(self.prefer, field.name))
 
     def load_from_args(self) -> None:
-        filepath = ARGUMENTS.filepath
-        if not filepath:
-            return
-        suffix = QFileInfo(filepath).suffix().lower()
-        if suffix == 'pyslvs':
-            self.project_widget.read(filepath)
-        elif suffix == 'slvs':
-            self.__read_slvs(filepath)
-        else:
-            QMessageBox.warning(
-                self,
-                "Invalid file suffix",
-                "Only '*.pyslvs' and '*.slvs' files are supported."
-            )
+        """Open the file given on the command line."""
+        if ARGUMENTS.filepath:
+            self.__load_file(ARGUMENTS.filepath)
 
     @Slot(int)
     def command_reload(self, index: int) -> None:
