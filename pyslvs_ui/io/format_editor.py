@@ -11,6 +11,7 @@ from typing import (
 )
 from qtpy.QtCore import QObject, QFileInfo, QSaveFile
 from qtpy.QtWidgets import QProgressDialog, QMessageBox
+from pyslvs import parse_params, color_rgb
 from pyslvs_ui import __version__
 from pyslvs_ui.qt_patch import QABCMeta
 from pyslvs_ui.info import logger
@@ -44,6 +45,61 @@ class ProjectFormat(IntEnum):
             return "Pickle"
         else:
             raise ValueError("invalid format")
+
+
+def _pairs(pairs: Sequence[Sequence[int]]) -> Tuple[Tuple[int, int], ...]:
+    return tuple((int(a), int(b)) for a, b in pairs)
+
+
+def _coords(path: Sequence[Sequence[float]]) -> List[_Coord]:
+    return [(float(x), float(y)) for x, y in path]
+
+
+def _structure(config: _Data) -> _Data:
+    """Restore a synthesis structure. YAML turns the pairs into lists."""
+    data = dict(config)
+    data['graph'] = _pairs(data['graph'])
+    data['input'] = [((int(b), int(d)), a) for (b, d), a in data['input']]
+    data['target'] = {p: _coords(path) if path else path
+                      for p, path in data['target'].items()}
+    for key in ('expression', 'placement', 'cus', 'same'):
+        if key not in data:
+            raise ValueError(f"\"{key}\" is missing in a synthesis structure")
+    return data
+
+
+def check_data(data: Any) -> _Data:
+    """Check and convert everything that was read from a file.
+
+    Raise an exception if the project cannot be used.
+    """
+    if not isinstance(data, dict) or 'mechanism' not in data:
+        raise ValueError("This is not a Pyslvs project.")
+    try:
+        count = len(parse_params(data['mechanism']))
+    except Exception as e:
+        raise ValueError("The mechanism in this file is damaged.") from e
+    inputs = _pairs(data.get('input', []))
+    if any(not 0 <= p < count for pair in inputs for p in pair):
+        raise ValueError("An input uses a point that does not exist.")
+    links = dict(data.get('links', {}))
+    for color in links.values():
+        color_rgb(color)
+    return {
+        **data,
+        'links': links,
+        'input': inputs,
+        'storage': dict(data.get('storage', {})),
+        'path': {name: [_coords(p) for p in paths]
+                 for name, paths in data.get('path', {}).items()},
+        'slider_path': {name: {int(i): _coords(p) for i, p in paths.items()}
+                        for name, paths in data.get('slider_path', {}).items()},
+        'collection': [_pairs(edges) for edges in data.get('collection', [])],
+        'triangle': {name: _structure(config)
+                     for name, config in data.get('triangle', {}).items()},
+        'algorithm': [_structure(r) for r in data.get('algorithm', [])],
+        'background': dict(data.get('background', {})),
+    }
 
 
 class FormatEditor(QObject, metaclass=QABCMeta):
@@ -126,14 +182,14 @@ class FormatEditor(QObject, metaclass=QABCMeta):
                 data.pop(k)
         return data
 
-    def load_data(self, file_name: str, data: _Data) -> None:
-        """Load file method."""
+    def load_data(self, file_name: str, data: _Data) -> bool:
+        """Replace the current project. Return false if it failed."""
         self.main_clear()
         ver = data.get('pyslvs_ver', "")
         if ver:
             logger.info(f"Load data from version {ver}")
         del ver
-        self.dlg = QProgressDialog("Loading project", "Cancel", 0, 7,
+        self.dlg = QProgressDialog("Loading project", "Cancel", 0, 8,
                                    self._parent)
         self.dlg.show()
         try:
@@ -144,14 +200,20 @@ class FormatEditor(QObject, metaclass=QABCMeta):
             collection_data = self.__load_collection(data)
             config_data = self.__load_config(data)
             algorithm_data = self.__load_algorithm(data)
-            self.__load_background(data)
+            self.__load_background(file_name, data)
         except Exception as e:
             QMessageBox.warning(self._parent, "Load error", f"Exception:\n{e}")
             self.dlg.deleteLater()
             self.dlg = None
-            return
+            # Do not leave a half loaded project
+            self.main_clear()
+            return False
         # File type option align (ignore previous one)
-        self.prefer.file_type_option = data.get('file_type', ProjectFormat.YAML)
+        try:
+            file_type = ProjectFormat(data.get('file_type', ProjectFormat.YAML))
+        except ValueError:
+            file_type = ProjectFormat.YAML
+        self.prefer.file_type_option = file_type
         # Show overview dialog
         self.dlg.deleteLater()
         self.dlg = OverviewDialog(
@@ -170,6 +232,7 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         self.dlg.exec_()
         self.dlg.deleteLater()
         self.dlg = None
+        return True
 
     def __process(self, title: str) -> None:
         """Increase progress."""
@@ -178,9 +241,7 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         self.dlg.setValue(self.dlg.value() + 1)
         self.dlg.setLabelText(f"Loading {title}.")
         if self.dlg.wasCanceled():
-            self.dlg.deleteLater()
-            self.main_clear()
-            raise ValueError('load failed')
+            raise ValueError("Loading was canceled.")
 
     def __load_mech(self, data: _Data) -> str:
         """Load mechanism data."""
@@ -197,14 +258,12 @@ class FormatEditor(QObject, metaclass=QABCMeta):
     def __load_input(self, data: _Data) -> List[Tuple[int, int]]:
         """Load input data."""
         self.__process("input data")
-        input_data: List[Sequence[int]] = data.get('input', [])
-        # Assert input
-        i_attr = [(i[0], i[1]) for i in input_data]
+        input_data: List[Tuple[int, int]] = data.get('input', [])
         if input_data:
             self.__set_group("inputs data")
-            self.load_inputs(i_attr)
+            self.load_inputs(input_data)
             self.__end_group()
-        return i_attr
+        return input_data
 
     def __load_storage(self, data: _Data) -> Mapping[str, str]:
         """Load storage data."""
@@ -223,10 +282,7 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         slider_paths: Mapping[str, _SliderPaths] = data.get('slider_path', {})
         if paths:
             self.__set_group("paths")
-            self.load_paths({
-                n: [[(c[0], c[1]) for c in p] for p in ps]
-                for n, ps in paths.items()
-            }, slider_paths)
+            self.load_paths(paths, slider_paths)
             self.__end_group()
         return paths
 
@@ -256,17 +312,19 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         algorithm_data: List[Dict[str, Any]] = data.get('algorithm', [])
         if algorithm_data:
             self.__set_group("synthesis results")
-            # Assert input, it's a mappable object (consist of list)
-            for config in algorithm_data:
-                config['input'] = [((b, d), a) for (b, d), a in config['input']]
             self.load_algorithm(algorithm_data)
             self.__end_group()
         return algorithm_data
 
-    def __load_background(self, data: _Data) -> None:
+    def __load_background(self, file_name: str, data: _Data) -> None:
         """Set background."""
         self.__process("background")
-        background: Mapping[str, Union[str, float]] = data.get('background', {})
+        background: Dict[str, Union[str, float]] = data.get('background', {})
+        path = background.get('background', "")
+        if path:
+            # The path is relative to the project file
+            env = QFileInfo(file_name).absoluteDir()
+            background['background'] = env.absoluteFilePath(path)
         self.set_background_config(background)
 
     def __set_group(self, text: str) -> None:
@@ -278,10 +336,6 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         """End group."""
         if self.prefer.open_project_actions_option == 1:
             self.command_stack.endMacro()
-
-    @staticmethod
-    def test(file_name: str) -> bool:
-        raise NotImplementedError
 
     @abstractmethod
     def dump(self, data: _Data) -> bytes:
@@ -303,12 +357,34 @@ class FormatEditor(QObject, metaclass=QABCMeta):
             ):
                 raise OSError(file.errorString())
         except Exception as e:
-            logger.exception("The project was not saved")
+            logger.debug("The project was not saved", exc_info=True)
             QMessageBox.warning(self._parent, "Save error",
                                 f"The project was not saved.\n{e}")
             return False
         return True
 
     @abstractmethod
-    def load(self, file_name: str) -> None:
+    def parse(self, content: bytes) -> Any:
+        """Read the project data from the content of a file."""
         raise NotImplementedError
+
+    def load(self, file_name: str) -> bool:
+        """Open a project. Return false if it failed.
+
+        The current project is kept unless the file is usable.
+        """
+        try:
+            with open(file_name, 'rb') as f:
+                content = f.read()
+            try:
+                data = self.parse(content)
+            except Exception as e:
+                raise ValueError("The file is damaged or is not a "
+                                 "Pyslvs project.") from e
+            data = check_data(data)
+        except Exception as e:
+            logger.debug("The project was not opened", exc_info=True)
+            QMessageBox.warning(self._parent, "Load error",
+                                f"This file could not be opened.\n{e}")
+            return False
+        return self.load_data(file_name, data)

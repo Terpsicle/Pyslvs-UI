@@ -318,7 +318,8 @@ class IOMethodInterface(ActionMethodInterface, ABC):
 
         suffix = QFileInfo(file_name).suffix().lower()
         if suffix == 'pyslvs':
-            self.project_widget.read(file_name)
+            if not self.project_widget.read(file_name):
+                return
         elif suffix == 'slvs':
             self.__read_slvs(file_name)
         else:

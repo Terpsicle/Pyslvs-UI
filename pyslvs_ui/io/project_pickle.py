@@ -8,8 +8,7 @@ __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
 from typing import Any, Mapping
-from pickle import load, dumps, UnpicklingError, HIGHEST_PROTOCOL
-from qtpy.QtWidgets import QMessageBox
+from pickle import loads, dumps, HIGHEST_PROTOCOL
 from .format_editor import FormatEditor
 
 
@@ -19,26 +18,10 @@ class PickleEditor(FormatEditor):
     def __init__(self, *args):
         super(PickleEditor, self).__init__(*args)
 
-    @staticmethod
-    def test(file_name: str) -> bool:
-        """Test the file is valid."""
-        try:
-            with open(file_name, 'rb') as f:
-                load(f)
-        except (OSError, UnicodeError, UnpicklingError):
-            return False
-        else:
-            return True
-
     def dump(self, data: Mapping[str, Any]) -> bytes:
         """Turn the project data into pickle bytes."""
         return dumps(data, HIGHEST_PROTOCOL)
 
-    def load(self, file_name: str) -> None:
-        """Load a pickle file."""
-        try:
-            with open(file_name, 'rb') as f:
-                data = load(f)
-        except (OSError, UnicodeError, UnpicklingError) as e:
-            QMessageBox.warning(self._parent, "Loader Error", f"{e}")
-        self.load_data(file_name, data)
+    def parse(self, content: bytes) -> Any:
+        """Read pickle bytes."""
+        return loads(content)

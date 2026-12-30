@@ -12,7 +12,7 @@ __email__ = "pyslvs@gmail.com"
 
 from typing import TYPE_CHECKING, Mapping, Union
 from os.path import join
-from qtpy.QtCore import Slot, QFileInfo, QDateTime
+from qtpy.QtCore import Slot, QFile, QFileInfo, QDateTime
 from qtpy.QtWidgets import (
     QUndoView,
     QVBoxLayout,
@@ -155,19 +155,24 @@ class ProjectWidget(QWidget, Ui_Form):
         self.set_file_name(file_name)
         return True
 
-    def read(self, file_name: str) -> None:
-        """Load database commit."""
+    def read(self, file_name: str) -> bool:
+        """Open a project. Return false if it failed."""
         if not QFileInfo(file_name).isFile():
             QMessageBox.warning(self, "File not found", "The file does not exist.")
-            return
-        if YamlEditor.test(file_name):
-            self.yaml_editor.load(file_name)
-        else:
-            self.pickle_editor.load(file_name)
+            return False
+        file = QFile(file_name)
+        file.open(QFile.ReadOnly)
+        # Every pickle file starts with this byte, text never does
+        is_pickle = bytes(file.read(1)) == b'\x80'
+        file.close()
+        editor = self.pickle_editor if is_pickle else self.yaml_editor
+        if not editor.load(file_name):
+            return False
         if self.prefer.open_project_actions_option == 0:
             self.command_stack.clear()
             self.command_stack.setUndoLimit(self.prefer.undo_limit_option)
         self.set_file_name(file_name)
+        return True
 
     def load_example(self, is_import: bool = False) -> bool:
         """Load example to new project."""
