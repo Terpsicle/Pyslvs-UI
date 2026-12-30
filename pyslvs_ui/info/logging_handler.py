@@ -11,9 +11,9 @@ __email__ = "pyslvs@gmail.com"
 
 from typing import cast, Optional, ClassVar
 import sys
-from os import remove
-from os.path import join, expanduser
-from platform import system
+from os import getpid, remove
+from os.path import join
+from tempfile import gettempdir
 from logging import (
     DEBUG, INFO, ERROR, basicConfig, getLogger, Handler,
     StreamHandler, LogRecord,
@@ -27,10 +27,9 @@ logger = getLogger()
 _SYS_STDOUT = sys.stdout
 _SYS_STDERR = sys.stderr
 _std_handler = StreamHandler(_SYS_STDOUT)
-_log_path = "pyslvs.log"
-if system() not in {'Windows', 'Darwin'}:
-    # Cause of AppImages can't use related path
-    _log_path = join(expanduser("~"), _log_path)
+# The start folder can be protected, so the log goes to the temporary folder.
+# The process number keeps the logs of two open windows apart.
+_log_path = join(gettempdir(), f"pyslvs-{getpid()}.log")
 
 
 def sign_in_logger() -> None:

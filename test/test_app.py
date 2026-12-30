@@ -7,8 +7,9 @@ __license__ = "AGPL"
 
 import sys
 from math import hypot, pi
-from os import environ
-from os.path import join
+from os import environ, mkdir, pathsep
+from os.path import abspath, dirname, join
+from subprocess import PIPE, STDOUT, run
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -56,6 +57,20 @@ class AppTest(TestCase):
     def tearDown(self) -> None:
         app.processEvents()
         self.assertEqual([], self.errors)
+
+    def test_start_folder(self) -> None:
+        """The program starts in a folder where it can not write its log.
+
+        Windows can start it from a protected folder, such as System32.
+        A folder with the name of the log file blocks it in the same way.
+        """
+        mkdir(join(self.dir.name, "pyslvs.log"))
+        root = dirname(dirname(abspath(__file__)))
+        env = dict(environ)
+        env['PYTHONPATH'] = root + pathsep + env.get('PYTHONPATH', '')
+        done = run([sys.executable, '-m', 'pyslvs_ui', 'test'],
+                   cwd=self.dir.name, env=env, stdout=PIPE, stderr=STDOUT)
+        self.assertEqual(0, done.returncode, done.stdout.decode(errors='replace'))
 
     def load(self, name: str) -> None:
         with patch.object(QInputDialog, 'getItem', lambda *_, **__: (name, True)):
