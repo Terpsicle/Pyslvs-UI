@@ -1,106 +1,61 @@
-[![PyPI](https://img.shields.io/pypi/v/pyslvs-ui.svg)](https://pypi.org/project/pyslvs-ui/)
-[![Language grade: Python](https://img.shields.io/lgtm/grade/python/g/KmolYuan/Pyslvs-UI.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/KmolYuan/Pyslvs-UI/context:python)
+# Pyslvs-UI (revived)
 
-[![Documentation Status](https://readthedocs.org/projects/pyslvs-ui/badge/?version=latest)](https://pyslvs-ui.readthedocs.io/en/latest/?badge=latest)
-[![sourceforge](https://img.shields.io/badge/site-sourceforge-green.svg)](https://sourceforge.net/projects/pyslvs/)
-[![GitHub repo size in bytes](https://img.shields.io/github/repo-size/KmolYuan/Pyslvs-UI.svg)](https://github.com/KmolYuan/Pyslvs-UI/releases)
-[![Downloads](https://img.shields.io/github/downloads/KmolYuan/Pyslvs-UI/total.svg)](https://github.com/KmolYuan/Pyslvs-UI/releases)
+[![Test](https://github.com/Terpsicle/Pyslvs-UI/actions/workflows/test.yaml/badge.svg)](https://github.com/Terpsicle/Pyslvs-UI/actions/workflows/test.yaml)
 
-[![kernel](https://img.shields.io/badge/kernel-pyslvs-orange.svg)](https://github.com/KmolYuan/pyslvs)
-[![kernel](https://img.shields.io/badge/kernel-python--solvespace-orange.svg)](https://github.com/KmolYuan/solvespace)
+Design linkages, watch them move, check their speed, and export the parts for laser cutting.
 
-# <img width="7%" src="https://github.com/KmolYuan/Pyslvs-UI/raw/master/docs/img/favicon.png" alt="pyslvs-icon"/> Pyslvs-UI
+> **This is a modified version.** [Yuan Chang (KmolYuan)](https://github.com/KmolYuan/Pyslvs-UI) wrote Pyslvs, and last updated it in July 2022.
+> This version was modified in December 2026. Please report its problems here, not to the original author.
 
-A GUI-based ([PyQt5]) tool used to design 2D linkage mechanism.
+![The main window with Jansen's walking linkage](docs/img/revival-main.png)
 
-<img width="50%" src="https://raw.githubusercontent.com/KmolYuan/Pyslvs-UI/master/docs/img/main-win.png"/>
+## What changed
 
-+ **Planar Linkages Simulation**
-    + Python-Solvespace: Kernel from [Solvespace] with Cython bundle.
-    + Pyslvs: Kernel from [Sketch Solve] with Cython.
-+ **Mechanical Synthesis**
-    + **Number Synthesis**: Combine the attributes of mechanism.
-    + **Structural Synthesis**: Cython algorithm used to find out structural possibilities of the mechanism.
-    + **Dimensional Synthesis**: Kernel from the three Cython algorithms (rewrite).
-+ **Websites**
-    + Readthedocs ([stable] / [latest])
-    + [Content Management System](http://www.pyslvs.com/content) (to be maintained)
-    + [Blog Framework](http://www.pyslvs.com/blog/index.html) (to be maintained)
-+ **Others**
-    + Cross three platforms.
-    + CAD-like user interface.
-    + Auto layout of generalized chain.
-    + The code is following with Python Enhancement Proposals (PEP):
-        + [PEP 8](https://www.python.org/dev/peps/pep-0008) (code format)
-        + [PEP 484](https://www.python.org/dev/peps/pep-0484) (typing)
-        + [PEP 517](https://www.python.org/dev/peps/pep-0517) (`build_meta` project)
-        + [PEP 561](https://www.python.org/dev/peps/pep-0561) (typed package)
++ **Works again** on current Python (3.10 and 3.13), with NumPy 2.
++ **Correct motion:** the solvers were checked against exact formulas, and the errors were fixed. See the [engine](https://github.com/Terpsicle/pyslvs).
++ **Real speeds:** velocity and acceleration in mm/s and mm/s² at your motor's rpm.
++ **Transmission angle:** turns amber where friction could stop a real mechanism.
++ **Exports for making parts:** the DXF export works, is in millimetres, and has your bolt hole size and the fixed frame.
++ **Safe projects:** every file format saves and opens again, and a damaged file does not lose your work.
++ **New look:** a dark workspace with a large viewport.
 
-If you have any question, please post on GitHub issue or contact <pyslvs@gmail.com>.
+![Velocity and acceleration plots of a crank](docs/img/revival-plots.png)
 
-[PyQt5]: https://www.riverbankcomputing.com/software/pyqt/download
-[Solvespace]: http://solvespace.com
-[Pyslvs]: https://github.com/KmolYuan/pyslvs
-[Sketch Solve]: https://code.google.com/archive/p/sketchsolve/
-[stable]: https://pyslvs-ui.readthedocs.io/en/stable/
-[latest]: https://pyslvs-ui.readthedocs.io/en/latest/
+The full list is in the [changelog](docs/changelog.md).
 
-# Getting Started
+## Install
 
-## Executables
+**Windows:** download `Pyslvs.exe` from [Releases](https://github.com/Terpsicle/Pyslvs-UI/releases) and open it. It takes about 15 to 20 seconds to start. Windows may warn you, because the file is not signed.
 
-Download portable [executable file](https://github.com/KmolYuan/Pyslvs-UI/releases) of your platform.
-
-## PyPI
+**From source:** you need Git and a C++ compiler, see the [engine](https://github.com/Terpsicle/pyslvs#install).
 
 ```bash
-pip install pyslvs-ui
+git clone --recursive https://github.com/Terpsicle/pyslvs.git
+git clone https://github.com/Terpsicle/Pyslvs-UI.git
+pip install ./pyslvs
+pip install ./Pyslvs-UI
+pyslvs
 ```
 
-## Source
+`pip install pyslvs-ui` gives the original from 2022. Only Windows has been tested.
 
-Branch `master` is in development, use `stable` branch to install stable dependencies directly.
+## First steps
 
-```bash
-git checkout stable
-pip install -e .
-```
+1. **File > Example ...**, and choose "Jansen's linkage (Single)".
+2. Press **Play** under the drawing.
+3. **Inputs > Analysis**: set the input speed, tick Velocity and press **Plot**.
+4. Export the parts as DXF from the **Project** tab.
 
-There are more detailed instructions in the documentation.
+The [original documentation](https://pyslvs-ui.readthedocs.io/en/stable/) explains the other tools. Its pictures show the old look.
 
-## Libraries
+## Limits
 
-Pyslvs has a solver backend that can works without the GUI:
++ It works out motion only: not motor torque, friction, bending or strength.
++ Sliding joints export as round holes, not as slots.
++ The synthesis tools open and run, but they were not checked in full.
 
-```python
-from pyslvs import example_list, parse_vpoints, t_config, expr_solving
+## Credits and license
 
-# Get example with name
-expr, inputs = example_list("Jansen's linkage (Single)")
-# Parse the mechanism expression into a list of joint data
-vpoints = parse_vpoints(expr)
-# Config joint data and control data for the solver
-exprs = t_config(vpoints, inputs)
-# Solve the position
-result = expr_solving(exprs, vpoints, {pair: 0. for pair in inputs})
-# Get the result from joint 7
-x, y = result[7]
-print(x, y)  # -43.170055 -91.753226
-```
+Original work by Yuan Chang, 2016-2022, and the projects it is [powered by](docs/powered-by.md). To cite the original, see its [reference](https://pyslvs-ui.readthedocs.io/en/stable/references/#cite). The changes were directed by the owner of this repository, and written with Claude, an AI coding assistant.
 
-Please see [the documentation](https://pyslvs-ui.readthedocs.io/en/stable/pyslvs-lib/) for more information.
-
-# Documentation
-
-The documentation of Pyslvs and kernel API.
-Start it from sources:
-
-```bash
-pip install mkdocs
-pip install -r doc-requirements.txt
-mkdocs serve
-```
-
-# Cite
-
-Please see the [reference](https://pyslvs-ui.readthedocs.io/en/stable/references/#cite).
+[AGPL-3.0](LICENSE), the same as the original.

@@ -1,6 +1,30 @@
 # Changelog
 
-## Version 22.07
+## Version 26.12
+
+A modified version by the revival project. Tested on Windows with Python 3.10
+and 3.13. It needs the engine (`pyslvs`) of the same version.
+
+New:
+
++ Velocity, acceleration and jerk in real units, at a motor speed in rpm.
++ Transmission angle, with a warning under 40 degrees and near dead centers.
++ Hole diameter and the fixed frame in DXF exports.
++ Dark theme, line icons, a scale bar, a quick toolbar and clearer messages.
++ A project file can be opened with the program.
+
+Fixed:
+
++ Saving a DXF or Solvespace export closed the program (issue 52).
++ DXF files had no unit, so parts could be imported 1000 times too big.
++ Solvespace part exports failed or had points which did not match.
++ Some projects were not saved, or could not be opened again.
++ Opening a damaged file lost the current work.
++ A pickle project file could run hidden code.
++ The Fourier plot only showed noise.
++ The preview of a mechanism driven by a slider did not move.
+
+# Version 22.07
 
 + Periodic update.
 
