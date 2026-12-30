@@ -17,7 +17,8 @@ from typing import (
 from csv import writer
 from copy import copy
 from numpy import (
-    array, ndarray, hypot, arctan2, arange, allclose, isfinite, angle,
+    array, ndarray, hypot, arctan2, arange, allclose, isfinite, angle, median,
+    diff, nan,
 )
 from numpy.fft import fft
 from qtpy.QtCore import Signal, Slot, QTimer
@@ -37,6 +38,7 @@ from pyslvs_ui.widgets.undo_redo import (
 )
 from .rotatable import QRotatableView
 from .animation import AnimateDialog
+from .motion import get_motion
 from .inputs_ui import Ui_Form
 
 if TYPE_CHECKING:
@@ -633,7 +635,9 @@ class InputsWidget(QWidget, Ui_Form):
             return
         dlg = AnimateDialog(self.vpoints, self.vlinks, data,
                             self.__slider_paths.get(name, {}),
-                            self.main_canvas.monochrome, self)
+                            self.main_canvas.monochrome,
+                            [(b, d) for b, d, _ in self.input_pairs()],
+                            self.plot_rpm.value(), self.interval(), self)
         dlg.show()
         dlg.exec_()
         dlg.deleteLater()
@@ -657,13 +661,42 @@ class InputsWidget(QWidget, Ui_Form):
                 pos[:] -= array(slider_data.get(joint_wrt, []))
             else:
                 pos[:] -= array(data[joint_wrt])
+        units = {
+            self.plot_vel.text(): "mm/s",
+            self.plot_acc.text(): "mm/s\u00b2",
+            self.plot_jerk.text(): "mm/s\u00b3",
+        }
+        motion = None
+
+        def moving(level: int) -> ndarray:
+            """Get the velocity, acceleration or jerk."""
+            nonlocal motion
+            if motion is None:
+                motion = get_motion(
+                    self.vpoints, [(b, d) for b, d, _ in self.input_pairs()],
+                    data, slider_data, self.plot_rpm.value(), self.interval())
+
+            def of(i: int, slot: bool) -> ndarray:
+                if level == 0:
+                    return (motion.vel_slot if slot else motion.vel)[i]
+                return (motion.acc_slot if slot else motion.acc)[i]
+
+            value = of(joint, self.plot_joint_slot.isChecked())
+            if self.wrt_label.isChecked():
+                value = value - of(self.wrt_joint.currentIndex(),
+                                   self.wrt_joint_slot.isChecked())
+            if level < 2:
+                return value
+            # It is zero if the input is blocked in both directions
+            return derivative(value) / (median(diff(motion.time)) or nan)
+
         plot = {}
         row = 0
         for button, value in [
             (self.plot_pos, lambda: pos),
-            (self.plot_vel, vel := lambda: derivative(pos)),
-            (self.plot_acc, acc := lambda: derivative(vel())),
-            (self.plot_jerk, lambda: derivative(acc())),
+            (self.plot_vel, lambda: moving(0)),
+            (self.plot_acc, lambda: moving(1)),
+            (self.plot_jerk, lambda: moving(2)),
             (self.plot_curvature, cur := lambda: curvature(data[joint])),
             (self.plot_signature, lambda: path_signature(cur())),
             (self.plot_norm, lambda: norm_path(pos)),
@@ -686,7 +719,18 @@ class InputsWidget(QWidget, Ui_Form):
         button_fourier = self.plot_fourier.text()
         for p, (title, xy) in enumerate(plot.items()):
             ax_i = ax[p]
-            ax_i.set_title(title)
+            unit = units.get(title, "")
+            time = arange(len(xy))
+            if unit:
+                time = motion.time[:len(xy)]
+                note = "" if motion.exact else ", estimated from the path"
+                ax_i.set_title(
+                    f"{title} at {self.plot_rpm.value():g} rpm{note}")
+                if not polar:
+                    ax_i.set_xlabel("Time (s)")
+                    ax_i.set_ylabel(unit)
+            else:
+                ax_i.set_title(title)
             if title == "Path Signature":
                 ax_i.plot(xy[:, 0], xy[:, 1])
                 ax_i.set_ylabel(r"$\kappa$")
@@ -713,8 +757,8 @@ class InputsWidget(QWidget, Ui_Form):
                 x = xy[:, 0]
                 y = xy[:, 1]
                 if self.c_coord_sys.isChecked():
-                    ax_i.plot(x, label='x')
-                    ax_i.plot(y, label='y')
+                    ax_i.plot(time, x, label='x')
+                    ax_i.plot(time, y, label='y')
                     ax_i.legend()
                 else:
                     r = hypot(x, y)

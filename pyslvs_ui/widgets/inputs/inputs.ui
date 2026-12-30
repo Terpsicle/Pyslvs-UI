@@ -684,6 +684,45 @@
            </layout>
           </item>
           <item>
+           <layout class="QHBoxLayout" name="horizontalLayout_speed">
+            <item>
+             <widget class="QLabel" name="plot_rpm_label">
+              <property name="text">
+               <string>Input speed:</string>
+              </property>
+              <property name="buddy">
+               <cstring>plot_rpm</cstring>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QDoubleSpinBox" name="plot_rpm">
+              <property name="toolTip">
+               <string>Speed of the motor, used for velocity, acceleration and jerk.</string>
+              </property>
+              <property name="statusTip">
+               <string>Speed of the motor, used for velocity, acceleration and jerk.</string>
+              </property>
+              <property name="suffix">
+               <string> rpm</string>
+              </property>
+              <property name="decimals">
+               <number>2</number>
+              </property>
+              <property name="minimum">
+               <double>0.010000000000000</double>
+              </property>
+              <property name="maximum">
+               <double>100000.000000000000000</double>
+              </property>
+              <property name="value">
+               <double>60.000000000000000</double>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
            <widget class="Line" name="line">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
