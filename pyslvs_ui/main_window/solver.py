@@ -371,6 +371,9 @@ class SolverMethodInterface(EntitiesMethodInterface, ABC):
         for dp in input_pair:
             for interval in (interval, -interval):
                 while 0 <= angles_cum[dp] <= 360:
+                    for (b, d), a in input_pair.items():
+                        if b == d:
+                            vpoints[b].set_offset(a)
                     try:
                         if solve_kernel == Kernel.PYSLVS:
                             result = expr_solving(
@@ -393,6 +396,8 @@ class SolverMethodInterface(EntitiesMethodInterface, ABC):
                         # Update with error sign
                         for i in range(len(vpoints)):
                             auto_preview[i].append((nan, nan))
+                        for slot_path in slider_auto_preview.values():
+                            slot_path.append((nan, nan))
                         # Back to last feasible solution
                         input_pair[dp] -= interval
                         break
@@ -411,7 +416,7 @@ class SolverMethodInterface(EntitiesMethodInterface, ABC):
                     angles_cum[dp] += abs(interval)
                     input_pair[dp] += interval
                     input_pair[dp] %= 360
-        for path in auto_preview:
+        for path in (*auto_preview, *slider_auto_preview.values()):
             path[:] = path[:-1]
 
     def get_graph(self) -> Tuple[

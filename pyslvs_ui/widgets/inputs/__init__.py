@@ -542,8 +542,11 @@ class InputsWidget(QWidget, Ui_Form):
         logger.info(f"Output path data: {file_name}")
 
     def __current_path_name(self) -> str:
-        """Return the current path name."""
-        return self.record_list.currentItem().text().split(':', maxsplit=1)[0]
+        """Return the current path name, the preview if nothing is selected."""
+        item = self.record_list.currentItem()
+        if item is None:
+            return _AUTO_PATH
+        return item.text().split(':', maxsplit=1)[0]
 
     @Slot(name='on_copy_path_clicked')
     def __copy_path(self):
@@ -554,7 +557,8 @@ class InputsWidget(QWidget, Ui_Form):
         while name_copy in self.__paths:
             name_copy = f"{name}_{num}"
             num += 1
-        self.add_path(name_copy, copy(self.__paths[name]), {})
+        self.add_path(name_copy, copy(self.__paths[name]),
+                      copy(self.__slider_paths.get(name, {})))
 
     @Slot(name='on_cp_data_btn_clicked')
     def __copy_path_data(self) -> None:
