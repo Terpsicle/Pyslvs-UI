@@ -60,6 +60,9 @@
        </item>
        <item>
         <widget class="QPushButton" name="color_pick_btn">
+         <property name="toolTip">
+          <string>Pick a custom color.</string>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
            <horstretch>0</horstretch>

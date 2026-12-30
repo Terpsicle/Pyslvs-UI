@@ -22,6 +22,7 @@ from enum import Flag, auto, unique
 from dataclasses import dataclass, field, fields, Field, astuple
 from qtpy.QtCore import Slot, Qt, QPoint, QDir, QSettings
 from qtpy.QtWidgets import (
+    QAbstractButton,
     QAction,
     QWidget,
     QMenu,
@@ -226,6 +227,13 @@ class MainWindowBase(MainWindowABC, ABC):
         self.__free_move()
         self.__options()
         self.__context_menu()
+        self.__hover_hints()
+
+    def __hover_hints(self) -> None:
+        """Show the status bar hint when hovering a button as well."""
+        for button in self.findChildren(QAbstractButton):
+            if button.statusTip() and not button.toolTip():
+                button.setToolTip(button.statusTip())
 
     def env_path(self) -> str:
         """Return environment path."""

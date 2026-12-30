@@ -338,7 +338,7 @@ class SolverMethodInterface(EntitiesMethodInterface, ABC):
                     self.vpoint_list[i].move(c1, c2)
             self.__dof = vpoint_dof(self.vpoint_list)
             self.dof_view.setText(
-                f"{self.__dof} ({self.inputs_widget.input_count()})")
+                f"{self.__dof}   Inputs: {self.inputs_widget.input_count()}")
             self.conflict.setVisible(False)
             self.dof_view.setVisible(True)
         self.reload_canvas()

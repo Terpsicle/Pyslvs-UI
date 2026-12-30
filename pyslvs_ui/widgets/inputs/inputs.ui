@@ -44,7 +44,7 @@
        <item>
         <widget class="QGroupBox" name="joint_groupbox">
          <property name="title">
-          <string>Inputs</string>
+          <string>Add an input</string>
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout">
           <property name="leftMargin">
@@ -71,7 +71,7 @@
             <item>
              <widget class="QListWidget" name="joint_list">
               <property name="statusTip">
-               <string>Choose a point to be a revolute joint.</string>
+               <string>Choose the point the input turns around.</string>
               </property>
               <property name="editTriggers">
                <set>QAbstractItemView::NoEditTriggers</set>
@@ -99,7 +99,7 @@
             <item>
              <widget class="QListWidget" name="driver_list">
               <property name="statusTip">
-               <string>Coordinate movement reference.</string>
+               <string>Choose the point the input moves.</string>
               </property>
               <property name="editTriggers">
                <set>QAbstractItemView::NoEditTriggers</set>
@@ -108,11 +108,14 @@
             </item>
             <item>
              <widget class="QPushButton" name="variable_add">
+              <property name="text">
+               <string>Add input</string>
+              </property>
               <property name="enabled">
                <bool>false</bool>
               </property>
               <property name="statusTip">
-               <string>Add to variable list with above settings.</string>
+               <string>Drive the mechanism with the chosen points.</string>
               </property>
               <property name="icon">
                <iconset>
@@ -128,7 +131,7 @@
        <item>
         <widget class="QGroupBox" name="variable_groupbox">
          <property name="title">
-          <string>Variables</string>
+          <string>Current inputs</string>
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout_7">
           <item>
@@ -138,7 +141,7 @@
               <item>
                <widget class="QPushButton" name="variable_up">
                 <property name="statusTip">
-                 <string>Upgrade priority of the variable.</string>
+                 <string>Move this input up.</string>
                 </property>
                 <property name="icon">
                  <iconset>
@@ -149,7 +152,7 @@
               <item>
                <widget class="QPushButton" name="variable_down">
                 <property name="statusTip">
-                 <string>Downgrade priority of the variable.</string>
+                 <string>Move this input down.</string>
                 </property>
                 <property name="icon">
                  <iconset>
@@ -173,7 +176,7 @@
               <item>
                <widget class="QPushButton" name="variable_remove">
                 <property name="statusTip">
-                 <string>Delete the specified variable.</string>
+                 <string>Remove this input.</string>
                 </property>
                 <property name="icon">
                  <iconset>
@@ -186,7 +189,7 @@
             <item>
              <widget class="QListWidget" name="variable_list">
               <property name="statusTip">
-               <string>All the variable of this mechanism.</string>
+               <string>The inputs that drive this mechanism.</string>
               </property>
               <property name="editTriggers">
                <set>QAbstractItemView::NoEditTriggers</set>
@@ -210,7 +213,7 @@
                <bool>false</bool>
               </property>
               <property name="statusTip">
-               <string>Current position of the variable.</string>
+               <string>Current position of the input.</string>
               </property>
               <property name="suffix">
                <string>°</string>
@@ -238,7 +241,7 @@
        <item>
         <widget class="QGroupBox" name="groupBox">
          <property name="title">
-          <string>Control</string>
+          <string>Motion</string>
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout_3">
           <item>
@@ -264,7 +267,7 @@
                  <bool>false</bool>
                 </property>
                 <property name="statusTip">
-                 <string>Speed value of the auto driver.</string>
+                 <string>Input speed. A negative value turns it the other way.</string>
                 </property>
                 <property name="suffix">
                  <string> rpm</string>
@@ -294,10 +297,10 @@
                </sizepolicy>
               </property>
               <property name="statusTip">
-               <string>When solver calls error, auto driver will change the direction.</string>
+               <string>Turn back when the mechanism can not move any further.</string>
               </property>
               <property name="text">
-               <string>Extreme rebound</string>
+               <string>Reverse at the end of travel</string>
               </property>
               <property name="checked">
                <bool>true</bool>
@@ -323,17 +326,20 @@
            <layout class="QVBoxLayout" name="verticalLayout_3">
             <item>
              <widget class="QPushButton" name="variable_play">
+              <property name="text">
+               <string>Play</string>
+              </property>
               <property name="enabled">
                <bool>false</bool>
               </property>
               <property name="sizePolicy">
-               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+               <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
                 <horstretch>0</horstretch>
                 <verstretch>0</verstretch>
                </sizepolicy>
               </property>
               <property name="statusTip">
-               <string>Start / Pause the auto driver of this variables.</string>
+               <string>Start or pause the motion.</string>
               </property>
               <property name="icon">
                <iconset>
@@ -347,14 +353,17 @@
             </item>
             <item>
              <widget class="QPushButton" name="variable_stop">
+              <property name="text">
+               <string>Stop and reset</string>
+              </property>
               <property name="sizePolicy">
-               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+               <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
                 <horstretch>0</horstretch>
                 <verstretch>0</verstretch>
                </sizepolicy>
               </property>
               <property name="statusTip">
-               <string>Stop the auto driver and return to original place.</string>
+               <string>Stop and return to the starting position.</string>
               </property>
               <property name="icon">
                <iconset>
@@ -364,8 +373,11 @@
             </item>
             <item>
              <widget class="QPushButton" name="record_start">
+              <property name="text">
+               <string>Record path</string>
+              </property>
               <property name="statusTip">
-               <string>Start / Stop record.</string>
+               <string>Record the path of every point while the mechanism moves.</string>
               </property>
               <property name="icon">
                <iconset>
@@ -378,8 +390,11 @@
             </item>
             <item>
              <widget class="QPushButton" name="update_pos">
+              <property name="text">
+               <string>Keep this position</string>
+              </property>
               <property name="statusTip">
-               <string>Update current position as point coordinates.</string>
+               <string>Use the current position as the new starting position.</string>
               </property>
               <property name="icon">
                <iconset>
@@ -441,7 +456,7 @@
          <item>
           <widget class="QDoubleSpinBox" name="record_interval">
            <property name="statusTip">
-            <string>Each coordinate will be recorded after this angle value.</string>
+            <string>Record a position each time the input moves by this much.</string>
            </property>
            <property name="suffix">
             <string>°</string>
@@ -479,7 +494,7 @@
            <item>
             <widget class="QPushButton" name="update_preview_btn">
              <property name="statusTip">
-              <string>Refresh preview path data.</string>
+              <string>Refresh the previewed paths.</string>
              </property>
              <property name="icon">
               <iconset>
@@ -490,7 +505,7 @@
            <item>
             <widget class="QPushButton" name="copy_path">
              <property name="statusTip">
-              <string>Duplicate the current paths with a new name.</string>
+              <string>Copy this path under a new name.</string>
              </property>
              <property name="icon">
               <iconset>
@@ -514,7 +529,7 @@
            <item>
             <widget class="QPushButton" name="record_remove">
              <property name="statusTip">
-              <string>Delete the specified path data.</string>
+              <string>Delete this path.</string>
              </property>
              <property name="icon">
               <iconset>

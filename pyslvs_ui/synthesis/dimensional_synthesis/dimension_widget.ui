@@ -55,6 +55,9 @@
            </item>
            <item>
             <widget class="QPushButton" name="result_clipboard">
+             <property name="statusTip">
+              <string>Copy this result.</string>
+             </property>
              <property name="enabled">
               <bool>false</bool>
              </property>
@@ -238,6 +241,9 @@
           </item>
           <item>
            <widget class="QPushButton" name="expr_copy">
+            <property name="statusTip">
+             <string>Copy expression.</string>
+            </property>
             <property name="icon">
              <iconset>
               <normaloff>icons:copy.png</normaloff>icons:copy.png</iconset>
@@ -348,7 +354,7 @@
                 <item>
                  <widget class="QPushButton" name="path_paste">
                   <property name="statusTip">
-                   <string>Past path data from string format.</string>
+                   <string>Paste path data as text.</string>
                   </property>
                   <property name="icon">
                    <iconset>

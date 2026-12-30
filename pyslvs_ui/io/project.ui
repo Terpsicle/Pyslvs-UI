@@ -106,6 +106,9 @@
        </item>
        <item>
         <widget class="QToolButton" name="background_choose_dir">
+         <property name="statusTip">
+          <string>Choose a background picture.</string>
+         </property>
          <property name="icon">
           <iconset>
            <normaloff>icons:loadfile.png</normaloff>icons:loadfile.png</iconset>
@@ -229,9 +232,21 @@
        </property>
        <layout class="QGridLayout" name="gridLayout">
         <item row="0" column="0">
-         <widget class="QPushButton" name="ex_dxf_btn">
+         <widget class="QToolButton" name="ex_dxf_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>DXF</string>
+          </property>
           <property name="statusTip">
-           <string>Export as DXF format.</string>
+           <string>Export a DXF file for laser cutting or CAD.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -239,16 +254,28 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QPushButton" name="ex_slvs_btn">
+         <widget class="QToolButton" name="ex_slvs_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>Solvespace</string>
+          </property>
           <property name="statusTip">
-           <string>Export as Solvespace format.</string>
+           <string>Export Solvespace files.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -256,16 +283,28 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QPushButton" name="ex_py_btn">
+         <widget class="QToolButton" name="ex_py_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>Python</string>
+          </property>
           <property name="statusTip">
-           <string>Export as Python script.</string>
+           <string>Export a Python script.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -273,16 +312,28 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QPushButton" name="ex_image_btn">
+         <widget class="QToolButton" name="ex_image_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>Picture</string>
+          </property>
           <property name="statusTip">
-           <string>Export as image formats.</string>
+           <string>Save the drawing as a picture.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -290,16 +341,28 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QPushButton" name="ex_pmks_btn">
+         <widget class="QToolButton" name="ex_pmks_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>PMKS link</string>
+          </property>
           <property name="statusTip">
-           <string>Export as PMKS URL.</string>
+           <string>Export a PMKS web link.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -307,16 +370,28 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QPushButton" name="ex_capture_btn">
+         <widget class="QToolButton" name="ex_capture_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>Copy picture</string>
+          </property>
           <property name="statusTip">
-           <string>Capture the main canvas into clipboard.</string>
+           <string>Copy the drawing to the clipboard.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -324,8 +399,8 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
@@ -340,9 +415,21 @@
        </property>
        <layout class="QVBoxLayout" name="verticalLayout">
         <item>
-         <widget class="QPushButton" name="im_example_btn">
+         <widget class="QToolButton" name="im_example_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>Example</string>
+          </property>
           <property name="statusTip">
-           <string>Import from an example.</string>
+           <string>Add an example to this drawing, without its inputs.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -350,16 +437,28 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="im_pmks_btn">
+         <widget class="QToolButton" name="im_pmks_btn">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolButtonStyle">
+           <enum>Qt::ToolButtonTextUnderIcon</enum>
+          </property>
+          <property name="text">
+           <string>PMKS link</string>
+          </property>
           <property name="statusTip">
-           <string>Import from PMKS URL.</string>
+           <string>Import from a PMKS web link.</string>
           </property>
           <property name="icon">
            <iconset>
@@ -367,8 +466,8 @@
           </property>
           <property name="iconSize">
            <size>
-            <width>50</width>
-            <height>50</height>
+            <width>36</width>
+            <height>36</height>
            </size>
           </property>
          </widget>

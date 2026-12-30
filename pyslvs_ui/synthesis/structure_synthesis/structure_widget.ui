@@ -228,6 +228,9 @@
          </item>
          <item>
           <widget class="QPushButton" name="assortment_clear_btn">
+           <property name="statusTip">
+            <string>Clear this list.</string>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>
@@ -357,6 +360,9 @@
          </item>
          <item>
           <widget class="QPushButton" name="structure_list_clear_btn">
+           <property name="statusTip">
+            <string>Clear this list.</string>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>

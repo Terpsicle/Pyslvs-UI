@@ -224,6 +224,9 @@
              </item>
              <item>
               <widget class="QPushButton" name="driver_del">
+               <property name="statusTip">
+                <string>Remove this driver.</string>
+               </property>
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                  <horstretch>0</horstretch>
