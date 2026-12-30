@@ -38,6 +38,7 @@ UI = {
     'accent_hover': "#3b84d1",
     'accent_soft': "#263c54",
     'accent_line': "#5b9fe3",
+    'warn': "#dba84f",
 }
 _UI_FONT = "Segoe UI"
 _LINES = (QFrame.HLine, QFrame.VLine)

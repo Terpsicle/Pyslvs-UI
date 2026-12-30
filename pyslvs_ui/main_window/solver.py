@@ -24,15 +24,24 @@ from pyslvs import (
     vpoint_dof,
     SolverSystem,
     EStack,
+    Kinematics,
+    transmission_angle,
 )
 from pyslvs.graph import Graph
 from pyslvs_ui.info import logger, HAS_SLVS, Kernel
+from pyslvs_ui.graphics.theme import UI
 from .entities import EntitiesMethodInterface
 
 if HAS_SLVS:
     from python_solvespace import ResultFlag, Entity, SolverSystem as PySolver
 _Coord = Tuple[float, float]
 _Inputs = Dict[Tuple[int, int], float]
+# Transmission angles in degrees: a common design limit, and nearly locked
+_LOW_ANGLE = 40
+_DEAD_ANGLE = 5
+# The same for mechanisms without an angle, see `Kinematics.singular_values`.
+# Four-bar linkages have 0.001 to 0.01 at 5 degrees
+_DEAD_VALUE = 0.002
 
 
 def _offset(p: VPoint) -> _Coord:
@@ -338,10 +347,47 @@ class SolverMethodInterface(EntitiesMethodInterface, ABC):
                     self.vpoint_list[i].move(c1, c2)
             self.__dof = vpoint_dof(self.vpoint_list)
             self.dof_view.setText(
-                f"{self.__dof}   Inputs: {self.inputs_widget.input_count()}")
+                f"{self.__dof}\u00a0\u00a0 Inputs: "
+                f"{self.inputs_widget.input_count()}"
+                f"{self.__transmission(input_pair)}")
             self.conflict.setVisible(False)
             self.dof_view.setVisible(True)
         self.reload_canvas()
+
+    def __transmission(self, inputs: _Inputs) -> str:
+        """Describe how well the input can move the links here."""
+        self.dof_view.setToolTip("")
+        if not inputs or self.__dof != len(inputs) or self.free_move_btn.isChecked():
+            return ""
+        exprs = self.get_triangle().as_list()
+        value = transmission_angle(self.vpoint_list, exprs)
+        solved = {expr[-1] for expr in exprs}
+        dead = value is not None and value < _DEAD_ANGLE
+        if not dead and any(
+            f"P{i}" not in solved and not p.pin_grounded() and len(p.links) > 1
+            for i, p in enumerate(self.vpoint_list)
+        ):
+            # The angle does not include the joints without a formula
+            try:
+                system = Kinematics(self.vpoint_list, list(inputs))
+                dead = system.singular_values(system.fit([
+                    ((p.c[0, 0], p.c[0, 1]), (p.cx, p.cy)) if p.is_slider()
+                    else (p.cx, p.cy) for p in self.vpoint_list
+                ]))[-1] < _DEAD_VALUE
+            except ValueError:
+                return ""
+        if value is None and not dead:
+            return ""
+        text = "" if value is None else f"Transmission angle: {value:.0f}\u00b0"
+        self.dof_view.setToolTip(
+            "The smallest angle between two links which push each other. "
+            "90\u00b0 is best. Under 40\u00b0 the links push mostly along each "
+            "other, so friction can stop them. At 0\u00b0 they lock.")
+        if dead:
+            text = f"{text} (near dead center)" if text else "Near dead center"
+        if dead or value < _LOW_ANGLE:
+            text = f"<span style='color: {UI['warn']}'>{text}</span>"
+        return f"\u00a0\u00a0 {text}"
 
     def preview_path(
         self,
