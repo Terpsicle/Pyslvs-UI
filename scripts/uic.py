@@ -22,11 +22,13 @@ def gen_ui():
     """Compile GUIs."""
     count = 0
     for root, _, files in walk("pyslvs_ui"):
+        folder = root.replace('\\', '/')
         for file in files:
             if not file.endswith('.ui'):
                 continue
             target_name = sub(r"([\w ]+)\.ui", r"\1_ui.py", file)
-            with open(join(root, target_name), 'w+', encoding='utf-8') as f:
+            with open(join(root, target_name), 'w+', encoding='utf-8',
+                      newline='\n') as f:
                 compileUi(
                     join(root, file).replace('\\', '/'),
                     f,
@@ -38,7 +40,9 @@ def gen_ui():
                                  f.read()
                                  .replace("from PyQt5", "from qtpy")
                                  .replace("from PySide2", "from qtpy")
-                                 .replace(root + "/", ""))
+                                 .replace(folder + "/", "")
+                                 # Windows joins icon paths by "\\"
+                                 .replace(folder + r"\\", ""))
                 f.seek(0)
                 f.truncate()
                 f.write(script_new)
