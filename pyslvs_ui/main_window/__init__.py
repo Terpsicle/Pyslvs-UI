@@ -57,7 +57,9 @@ class MainWindow(IOMethodInterface):
     def new() -> MainWindow:
         """Create a new main window."""
         m = MainWindow()
-        m.show()
+        # The size after leaving the maximized state
+        m.resize(1280, 760)
+        m.showMaximized()
         m.main_canvas.zoom_to_fit()
         return m
 

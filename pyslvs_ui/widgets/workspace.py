@@ -42,6 +42,7 @@ class NavigationRail(QFrame):
         for i in range(self.panel.count()):
             name = self.panel.tabText(i)
             button = QToolButton(self)
+            button.setObjectName(f"rail_{name.lower()}")
             button.setText(name)
             button.setIcon(self.panel.tabIcon(i))
             button.setIconSize(QSize(22, 22))
@@ -170,6 +171,7 @@ def _scroll_pages(panel: QTabWidget) -> None:
     for i in range(panel.count()):
         page = panel.widget(i)
         content = QWidget()
+        content.setObjectName(f"{page.objectName()}_content")
         # This moves the layout, together with its widgets
         content.setLayout(page.layout())
         # The margins of the nested pages add up
@@ -178,6 +180,8 @@ def _scroll_pages(panel: QTabWidget) -> None:
             inner.setContentsMargins(min(m.left(), 5), min(m.top(), 6),
                                      min(m.right(), 5), min(m.bottom(), 6))
         area = QScrollArea(panel)
+        area.setObjectName(f"{page.objectName()}_area")
+        area.viewport().setObjectName(f"{page.objectName()}_view")
         area.setWidgetResizable(True)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         area.setWidget(content)
