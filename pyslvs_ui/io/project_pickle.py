@@ -8,8 +8,28 @@ __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
 from typing import Any, Mapping
-from pickle import loads, dumps, HIGHEST_PROTOCOL
+from io import BytesIO
+from pickle import Unpickler, UnpicklingError, dumps, HIGHEST_PROTOCOL
 from .format_editor import FormatEditor
+
+
+class _DataUnpickler(Unpickler):
+    """Read plain data only.
+
+    A pickle file can name any function to be called when it is opened.
+    Allow only what a saved project contains.
+    """
+    allowed = {
+        ('pyslvs_ui.io.format_editor', 'ProjectFormat'),
+        ('numpy', 'dtype'),
+        ('numpy.core.multiarray', 'scalar'),
+        ('numpy._core.multiarray', 'scalar'),
+    }
+
+    def find_class(self, module: str, name: str) -> Any:
+        if (module, name) not in self.allowed:
+            raise UnpicklingError(f"{module}.{name} is not allowed")
+        return super(_DataUnpickler, self).find_class(module, name)
 
 
 class PickleEditor(FormatEditor):
@@ -24,4 +44,4 @@ class PickleEditor(FormatEditor):
 
     def parse(self, content: bytes) -> Any:
         """Read pickle bytes."""
-        return loads(content)
+        return _DataUnpickler(BytesIO(content)).load()
