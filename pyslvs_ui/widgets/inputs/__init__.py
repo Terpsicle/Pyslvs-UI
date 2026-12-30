@@ -16,7 +16,9 @@ from typing import (
 )
 from csv import writer
 from copy import copy
-from numpy import array, ndarray, hypot, arctan2, vstack, hstack
+from numpy import (
+    array, ndarray, hypot, arctan2, arange, allclose, isfinite, angle,
+)
 from numpy.fft import fft
 from qtpy.QtCore import Signal, Slot, QTimer
 from qtpy.QtWidgets import (
@@ -58,11 +60,28 @@ def _variable_int(text: str) -> int:
     return int(text.split()[-1].replace("Point", ""))
 
 
-def _fourier(pos: ndarray) -> ndarray:
-    """Fourier Transformation function."""
+# The highest harmonic shown in the Fourier plot
+_HARMONICS = 10
+
+
+def _fourier(pos: ndarray) -> Tuple[ndarray, ndarray]:
+    """Split a closed path into circles turning at whole multiples of the
+    input speed.
+
+    Return the harmonic numbers and their complex sizes. A positive harmonic
+    turns counterclockwise, a negative one turns clockwise. The center of the
+    path (harmonic zero) is left out.
+    """
     c = pos[:, 0] + pos[:, 1] * 1j
-    v = fft(hstack([c, c, c]))[len(c):len(c) * 2]
-    return vstack([v.real, v.imag]).T
+    if len(c) > 1 and allclose(c[0], c[-1]):
+        # The start was recorded again at the end of the turn
+        c = c[:-1]
+    if len(c) < 3 or not isfinite(c).all():
+        return arange(0), array([], dtype=complex)
+    top = min(_HARMONICS, (len(c) - 1) // 2)
+    n = arange(-top, top + 1)
+    n = n[n != 0]
+    return n, fft(c)[n] / len(c)
 
 
 class InputsWidget(QWidget, Ui_Form):
@@ -659,6 +678,7 @@ class InputsWidget(QWidget, Ui_Form):
         dlg = DataChartDialog(self, "Analysis", row, col, polar)
         dlg.setWindowIcon(QIcon(QPixmap("icons:formula.png")))
         ax = dlg.ax()
+        button_fourier = self.plot_fourier.text()
         for p, (title, xy) in enumerate(plot.items()):
             ax_i = ax[p]
             ax_i.set_title(title)
@@ -666,6 +686,24 @@ class InputsWidget(QWidget, Ui_Form):
                 ax_i.plot(xy[:, 0], xy[:, 1])
                 ax_i.set_ylabel(r"$\kappa$")
                 ax_i.set_xlabel(r"$\int|\kappa|dt$")
+            elif button_fourier == title:
+                n, size = xy
+                if len(n) == 0:
+                    ax_i.text(0.5, 0.5, "Needs a complete path without gaps",
+                              ha='center', transform=ax_i.transAxes)
+                elif polar:
+                    ax_i.plot(angle(size), abs(size), 'o')
+                    for k, v in zip(n, size):
+                        if abs(v) > abs(size).max() * 0.05:
+                            ax_i.annotate(f"{k:+d}", (angle(v), abs(v)),
+                                          (7, 5), textcoords='offset points')
+                else:
+                    ax_i.set_axisbelow(True)
+                    ax_i.bar(n, abs(size))
+                    ax_i.set_xticks(n)
+                    ax_i.set_xlabel("Harmonic (turns per input turn, "
+                                    "+ is counterclockwise)")
+                    ax_i.set_ylabel("Radius")
             elif xy.ndim == 2:
                 x = xy[:, 0]
                 y = xy[:, 1]
