@@ -36,7 +36,9 @@ for suffix, name in (
 qt_image_suffix = tuple(qt_image_suffix)
 qt_image_format = tuple(qt_image_format)
 del suffix, name
-QDir.addSearchPath("icons", join(abspath(dirname(__file__)), "icons"))
+_ICONS = join(abspath(dirname(__file__)), "icons")
+# The line icons go first, the original icons are used for the rest
+QDir.setSearchPaths("icons", [join(_ICONS, "line"), _ICONS])
 
 
 class QABCMeta(type(QObject), ABCMeta):  # type: ignore

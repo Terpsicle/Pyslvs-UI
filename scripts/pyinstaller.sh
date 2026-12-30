@@ -36,14 +36,14 @@ EXENAME=pyslvs-${PYSLVSVER}.${COMPILERVER}-${SYSVER}
 if [[ "$(uname)" == "Darwin" ]] || [[ "$(uname)" == "Linux" ]]; then
   CONSOLE=-w
   ICON=icns
-  ICON_PATH="pyslvs_ui/icons/*:pyslvs_ui/icons"
+  ICON_PATH="pyslvs_ui/icons:pyslvs_ui/icons"
   SPLASH=
 else
   CONSOLE=-w
   ICON=ico
-  ICON_PATH="pyslvs_ui/icons/*;pyslvs_ui/icons"
+  ICON_PATH="pyslvs_ui/icons;pyslvs_ui/icons"
   # Shown at once, since unpacking the executable takes several seconds
-  SPLASH="--splash pyslvs_ui/icons/splash.png"
+  SPLASH="--splash pyslvs_ui/icons/line/splash.png"
 fi
 
 # Run PyInstaller
