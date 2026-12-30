@@ -7,18 +7,19 @@ __copyright__ = "Copyright (C) 2016-2022"
 __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
-from typing import cast, Type
-from re import sub
-from numpy import float64
+from typing import Any, Mapping
+from numpy import floating, integer
 from yaml import safe_load, safe_dump
 from yaml.error import YAMLError
 from yaml.representer import SafeRepresenter
 from qtpy.QtWidgets import QMessageBox
 from .format_editor import FormatEditor, ProjectFormat
 
-# Add a patch for numpy numbers
-SafeRepresenter.add_representer(cast(Type[float], float64),
-                                SafeRepresenter.represent_float)
+# Write numpy numbers as plain numbers
+SafeRepresenter.add_multi_representer(
+    floating, lambda dumper, v: dumper.represent_float(float(v)))
+SafeRepresenter.add_multi_representer(
+    integer, lambda dumper, v: dumper.represent_int(int(v)))
 
 
 class YamlEditor(FormatEditor):
@@ -39,25 +40,16 @@ class YamlEditor(FormatEditor):
             else:
                 return True
 
-    def save(self, file_name: str) -> None:
-        """Save to YAML file."""
-        data = self.save_data()
-        opt = self.prefer.file_type_option
-        if opt == ProjectFormat.YAML:
-            flow_style = False
-        elif opt == ProjectFormat.C_YAML:
-            flow_style = True
-        else:
-            raise ValueError(f"unsupported option: {opt}")
-        try:
-            yaml_script = safe_dump(data, default_flow_style=flow_style)
-        except Exception as e:
-            QMessageBox.warning(self._parent, "Save error", f"{e}")
-            return
-        if self.prefer.file_type_option == ProjectFormat.C_YAML:
-            yaml_script = sub(r"\s\s+", " ", yaml_script)
-        with open(file_name, 'w+', encoding='utf-8') as f:
-            f.write(yaml_script)
+    def dump(self, data: Mapping[str, Any]) -> bytes:
+        """Turn the project data into YAML text."""
+        # Without a line limit the compressed style is a single line
+        compressed = self.prefer.file_type_option == ProjectFormat.C_YAML
+        return safe_dump(
+            data,
+            default_flow_style=compressed,
+            width=float('inf') if compressed else 80,
+            sort_keys=False
+        ).encode('utf-8')
 
     def load(self, file_name: str) -> None:
         """Load a YAML file."""

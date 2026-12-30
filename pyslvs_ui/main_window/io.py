@@ -336,8 +336,8 @@ class IOMethodInterface(ActionMethodInterface, ABC):
     def save(self) -> None:
         """Save action. (YAML)"""
         if self.project_widget.file_exist():
-            self.project_widget.save()
-            self.project_saved()
+            if self.project_widget.save():
+                self.project_saved()
         else:
             self.__save_as()
 
@@ -348,9 +348,10 @@ class IOMethodInterface(ActionMethodInterface, ABC):
                                    ["Pyslvs project (*.pyslvs)"])
         if not file_name:
             return
-        self.project_widget.save(file_name)
+        if not self.project_widget.save(file_name):
+            return
         self.project_saved()
-        self.save_reply_box("YAML Profile", file_name)
+        self.save_reply_box("Pyslvs project", file_name)
 
     def __cad_export(self, dialog: Type[OutputDialog], title: str) -> None:
         """Export to cad format."""

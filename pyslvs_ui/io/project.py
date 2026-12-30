@@ -142,15 +142,18 @@ class ProjectWidget(QWidget, Ui_Form):
         """Expose file state."""
         return self.__changed
 
-    def save(self, file_name: str = "") -> None:
-        """Save database, append commit to new branch function."""
+    def save(self, file_name: str = "") -> bool:
+        """Save the project. Return false if it was not saved."""
         if not file_name:
             file_name = self.file_path()
         if self.prefer.file_type_option == ProjectFormat.PICKLE:
-            self.pickle_editor.save(file_name)
+            editor = self.pickle_editor
         else:
-            self.yaml_editor.save(file_name)
+            editor = self.yaml_editor
+        if not editor.save(file_name):
+            return False
         self.set_file_name(file_name)
+        return True
 
     def read(self, file_name: str) -> None:
         """Load database commit."""
@@ -209,11 +212,15 @@ class ProjectWidget(QWidget, Ui_Form):
         if file_name:
             self.background_option.setText(file_name)
 
-    def background_config(self) -> Mapping[str, Union[str, float]]:
-        """Return background config."""
-        env = self.__file_name.absoluteDir()
+    def background_config(
+        self,
+        file_name: str = ""
+    ) -> Mapping[str, Union[str, float]]:
+        """Return background config. The path is relative to the project file."""
+        info = QFileInfo(file_name) if file_name else self.__file_name
+        path = self.background_option.text()
         return {
-            'background': env.relativeFilePath(self.background_option.text()),
+            'background': info.absoluteDir().relativeFilePath(path) if path else "",
             'background_x': self.background_x_option.value(),
             'background_y': self.background_y_option.value(),
             'background_scale': self.background_scale_option.value(),

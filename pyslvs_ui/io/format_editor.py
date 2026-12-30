@@ -9,7 +9,7 @@ from enum import unique, auto, IntEnum
 from typing import (
     TYPE_CHECKING, Tuple, List, Sequence, Dict, Mapping, Union, Any,
 )
-from qtpy.QtCore import QObject, QFileInfo
+from qtpy.QtCore import QObject, QFileInfo, QSaveFile
 from qtpy.QtWidgets import QProgressDialog, QMessageBox
 from pyslvs_ui import __version__
 from pyslvs_ui.qt_patch import QABCMeta
@@ -105,11 +105,11 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         # Dialog for loader
         self.dlg = None
 
-    def save_data(self) -> _Data:
-        """Save file method."""
+    def save_data(self, file_name: str) -> _Data:
+        """Collect the project data for the file."""
         data = {
             'pyslvs_ver': __version__,
-            'file_type': self.prefer.file_type_option,
+            'file_type': int(self.prefer.file_type_option),
             'mechanism': self.get_expression(),
             'links': {link.name: link.color_str for link in self.vlinks},
             'input': [(b, d) for b, d, _ in self.input_pairs()],
@@ -119,7 +119,7 @@ class FormatEditor(QObject, metaclass=QABCMeta):
             'algorithm': self.algorithm_data,
             'path': self.paths(),
             'slider_path': self.slider_paths(),
-            'background': self.background_config(),
+            'background': self.background_config(file_name),
         }
         for k, v in tuple(data.items()):
             if not v:
@@ -284,8 +284,30 @@ class FormatEditor(QObject, metaclass=QABCMeta):
         raise NotImplementedError
 
     @abstractmethod
-    def save(self, file_name: str) -> None:
+    def dump(self, data: _Data) -> bytes:
+        """Turn the project data into the content of a file."""
         raise NotImplementedError
+
+    def save(self, file_name: str) -> bool:
+        """Save the project. Return false if it was not written.
+
+        An existing file is only replaced after everything was written.
+        """
+        try:
+            content = self.dump(self.save_data(file_name))
+            file = QSaveFile(file_name)
+            if (
+                not file.open(QSaveFile.WriteOnly)
+                or file.write(content) != len(content)
+                or not file.commit()
+            ):
+                raise OSError(file.errorString())
+        except Exception as e:
+            logger.exception("The project was not saved")
+            QMessageBox.warning(self._parent, "Save error",
+                                f"The project was not saved.\n{e}")
+            return False
+        return True
 
     @abstractmethod
     def load(self, file_name: str) -> None:

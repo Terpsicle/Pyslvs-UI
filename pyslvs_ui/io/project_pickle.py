@@ -7,7 +7,8 @@ __copyright__ = "Copyright (C) 2016-2022"
 __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
-from pickle import load, dump, UnpicklingError, HIGHEST_PROTOCOL
+from typing import Any, Mapping
+from pickle import load, dumps, UnpicklingError, HIGHEST_PROTOCOL
 from qtpy.QtWidgets import QMessageBox
 from .format_editor import FormatEditor
 
@@ -29,11 +30,9 @@ class PickleEditor(FormatEditor):
         else:
             return True
 
-    def save(self, file_name: str) -> None:
-        """Save to pickle file."""
-        data = self.save_data()
-        with open(file_name, 'wb') as f:
-            dump(data, f, HIGHEST_PROTOCOL)
+    def dump(self, data: Mapping[str, Any]) -> bytes:
+        """Turn the project data into pickle bytes."""
+        return dumps(data, HIGHEST_PROTOCOL)
 
     def load(self, file_name: str) -> None:
         """Load a pickle file."""
