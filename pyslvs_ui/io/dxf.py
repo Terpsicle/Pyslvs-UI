@@ -94,6 +94,11 @@ def dxf_boundary(
                 centers_ch.append(c)
         centers = centers_ch
 
+        # A link with only one joint is a disk
+        if len(boundary) == 1:
+            msp.add_circle(boundary[0], radius)
+            continue
+
         # Draw boundary edges
         boundary = boundary_loop(boundary, radius)
         for c1, c2 in boundary:

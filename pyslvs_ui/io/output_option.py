@@ -172,7 +172,8 @@ class SlvsOutputDialog(OutputDialog):
                 else:
                     vlinks[link] = {i}
         for name, points in vlinks.items():
-            if name == VLink.FRAME:
+            # A part needs two joints at least
+            if name == VLink.FRAME or len(points) < 2:
                 continue
             file_name = dir_str.filePath(name + '.slvs')
             if isfile(file_name) and self.warn_radio.isChecked():
