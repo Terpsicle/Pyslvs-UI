@@ -224,7 +224,7 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout">
+    <layout class="QVBoxLayout" name="horizontalLayout">
      <item>
       <widget class="QGroupBox" name="export_group">
        <property name="title">
@@ -413,7 +413,7 @@
        <property name="title">
         <string>Import</string>
        </property>
-       <layout class="QVBoxLayout" name="verticalLayout">
+       <layout class="QHBoxLayout" name="verticalLayout">
         <item>
          <widget class="QToolButton" name="im_example_btn">
           <property name="sizePolicy">

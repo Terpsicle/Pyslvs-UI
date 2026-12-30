@@ -162,7 +162,7 @@ class Ui_Form(object):
         self.verticalLayout.addWidget(self.shape_only_option)
         self.layoutWidget = QtWidgets.QWidget(self.down_splitter)
         self.layoutWidget.setObjectName("layoutWidget")
-        self.horizontalLayout_5 = QtWidgets.QHBoxLayout(self.layoutWidget)
+        self.horizontalLayout_5 = QtWidgets.QVBoxLayout(self.layoutWidget)
         self.horizontalLayout_5.setContentsMargins(0, 0, 0, 0)
         self.horizontalLayout_5.setObjectName("horizontalLayout_5")
         self.verticalLayout_8 = QtWidgets.QVBoxLayout()

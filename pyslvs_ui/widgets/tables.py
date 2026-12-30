@@ -66,6 +66,9 @@ class BaseTableWidget(QTableWidget, Generic[_Data], metaclass=QABCMeta):
             self.setHorizontalHeaderItem(i, QTableWidgetItem(e))
 
         # Table widget column width
+        # The names are already in the first column
+        self.verticalHeader().hide()
+        self.verticalHeader().setDefaultSectionSize(28)
         header = self.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeToContents)
 
@@ -380,7 +383,7 @@ class SelectionLabel(QLabel):
             points = []
         p_count = len(points)
         if not p_count:
-            self.setText("No selection.")
+            self.setText("Nothing selected")
             return
         text = "Selected: "
         text += " - ".join(str(p) for p in points)
@@ -402,7 +405,7 @@ class SelectionLabel(QLabel):
     @Slot(float, float)
     def update_mouse_position(self, x: float, y: float) -> None:
         """Get the mouse position from canvas when press the middle button."""
-        self.setText(f"Mouse at: ({x:.04f}, {y:.04f})")
+        self.setText(f"Cursor: ({x:.04f}, {y:.04f})")
 
 
 class FPSLabel(QLabel):

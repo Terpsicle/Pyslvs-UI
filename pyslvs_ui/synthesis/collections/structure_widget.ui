@@ -55,7 +55,7 @@
         <string>Save the edges of atlas to text file.</string>
        </property>
        <property name="text">
-        <string>Save as list</string>
+        <string>List</string>
        </property>
        <property name="icon">
         <iconset>
@@ -69,7 +69,7 @@
         <string>Save the atlas to image file.</string>
        </property>
        <property name="text">
-        <string>Save as image</string>
+        <string>Image</string>
        </property>
        <property name="icon">
         <iconset>

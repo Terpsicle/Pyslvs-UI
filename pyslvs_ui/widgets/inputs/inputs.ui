@@ -243,9 +243,9 @@
          <property name="title">
           <string>Motion</string>
          </property>
-         <layout class="QHBoxLayout" name="horizontalLayout_3">
+         <layout class="QVBoxLayout" name="horizontalLayout_3">
           <item>
-           <layout class="QVBoxLayout" name="verticalLayout_18">
+           <layout class="QHBoxLayout" name="verticalLayout_18">
             <item>
              <layout class="QHBoxLayout" name="horizontalLayout_4">
               <item>
@@ -310,21 +310,8 @@
            </layout>
           </item>
           <item>
-           <spacer name="horizontalSpacer_2">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <layout class="QVBoxLayout" name="verticalLayout_3">
-            <item>
+           <layout class="QGridLayout" name="verticalLayout_3">
+            <item row="0" column="0">
              <widget class="QPushButton" name="variable_play">
               <property name="text">
                <string>Play</string>
@@ -351,7 +338,7 @@
               </property>
              </widget>
             </item>
-            <item>
+            <item row="0" column="1">
              <widget class="QPushButton" name="variable_stop">
               <property name="text">
                <string>Stop and reset</string>
@@ -371,7 +358,7 @@
               </property>
              </widget>
             </item>
-            <item>
+            <item row="1" column="0">
              <widget class="QPushButton" name="record_start">
               <property name="text">
                <string>Record path</string>
@@ -388,7 +375,7 @@
               </property>
              </widget>
             </item>
-            <item>
+            <item row="1" column="1">
              <widget class="QPushButton" name="update_pos">
               <property name="text">
                <string>Keep this position</string>
@@ -722,7 +709,7 @@
             <item row="2" column="2">
              <widget class="QCheckBox" name="plot_fourier">
               <property name="text">
-               <string>Fourier Transform</string>
+               <string>Fourier</string>
               </property>
              </widget>
             </item>
@@ -788,7 +775,7 @@
             <item row="3" column="2">
              <widget class="QPushButton" name="animate_btn">
               <property name="text">
-               <string>Vector Animation</string>
+               <string>Vectors</string>
               </property>
               <property name="icon">
                <iconset>

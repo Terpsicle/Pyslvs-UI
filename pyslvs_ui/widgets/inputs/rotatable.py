@@ -7,8 +7,39 @@ __copyright__ = "Copyright (C) 2016-2022"
 __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
-from qtpy.QtCore import Qt, Signal, Slot, QSize
+from qtpy.QtCore import Qt, Signal, Slot, QSize, QPointF, QLineF
 from qtpy.QtWidgets import QWidget, QDial, QGraphicsView, QGraphicsScene
+from qtpy.QtGui import QColor, QPainter, QPaintEvent, QPen
+from pyslvs_ui.graphics import UI
+
+
+class _FlatDial(QDial):
+    """A flat dial that shows the angle like a protractor."""
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Draw the dial. This widget is turned 90 degrees by the view."""
+        enabled = self.isEnabled()
+        center = QPointF(self.width() / 2, self.height() / 2)
+        r = min(self.width(), self.height()) / 2 - 12
+        part = ((self.value() - self.minimum())
+                / ((self.maximum() - self.minimum()) or 1))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.fillRect(self.rect(), QColor(UI['panel']))
+        painter.setPen(QPen(QColor(UI['edge']), 1.5))
+        painter.setBrush(QColor(UI['field']))
+        painter.drawEllipse(center, r, r)
+        for i in range(12):
+            line = QLineF.fromPolar(r + 8, i * 30).translated(center)
+            line.setP1(center + QLineF.fromPolar(r + 4, i * 30).p2())
+            painter.drawLine(line)
+        color = QColor(UI['accent_line'] if enabled else UI['off'])
+        end = center + QLineF.fromPolar(r - 9, part * 360 - 90).p2()
+        painter.setPen(QPen(color, 2))
+        painter.drawLine(center, end)
+        painter.setBrush(color)
+        painter.drawEllipse(end, 4.5, 4.5)
+        painter.drawEllipse(center, 2, 2)
 
 
 class QRotatableView(QGraphicsView):
@@ -19,8 +50,8 @@ class QRotatableView(QGraphicsView):
         super(QRotatableView, self).__init__(parent)
         scene = QGraphicsScene(self)
         self.setScene(scene)
-        self.dial = QDial()
-        self.dial.setMinimumSize(QSize(150, 150))
+        self.dial = _FlatDial()
+        self.dial.setMinimumSize(QSize(120, 120))
         self.dial.setSingleStep(100)
         self.dial.setPageStep(100)
         self.dial.setInvertedAppearance(True)

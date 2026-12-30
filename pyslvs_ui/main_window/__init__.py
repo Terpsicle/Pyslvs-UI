@@ -76,7 +76,7 @@ class MainWindow(IOMethodInterface):
     @Slot(int, name='on_zoom_bar_valueChanged')
     def __set_zoom(self, value: int) -> None:
         """Reset the text when zoom bar changed."""
-        self.zoom_btn.setText(f'{value}px')
+        self.zoom_btn.setText(f'{value}%')
 
     @Slot(name='on_zoom_cus_btn_clicked')
     def __customize_zoom(self) -> None:
@@ -84,7 +84,7 @@ class MainWindow(IOMethodInterface):
         value, ok = QInputDialog.getInt(
             self,
             "Zooming",
-            "Enter a zoom value: (px)",
+            "Enter a zoom value: (%)",
             self.zoom_bar.value(),
             self.zoom_bar.minimum(),
             self.zoom_bar.maximum(),

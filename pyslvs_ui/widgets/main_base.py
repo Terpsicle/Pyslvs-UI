@@ -46,6 +46,7 @@ from .tables import (
     FPSLabel,
 )
 from .inputs import InputsWidget
+from .workspace import build_workspace
 
 _N = TypeVar('_N')
 _Action = Union[List[QAction], QMenu]
@@ -140,14 +141,14 @@ class _Context:
 @dataclass(repr=False)
 class Preferences:
     """The settings of Pyslvs."""
-    line_width_option: int = 3
-    font_size_option: int = 14
-    path_width_option: int = 3
+    line_width_option: int = 2
+    font_size_option: int = 9
+    path_width_option: int = 2
     scale_factor_option: int = 10
     selection_radius_option: int = 10
     link_trans_option: int = 0
-    margin_factor_option: int = 5
-    joint_size_option: int = 10
+    margin_factor_option: int = 15
+    joint_size_option: int = 5
     zoom_by_option: int = 0
     snap_option: float = 1
     tick_mark_option: int = 1
@@ -227,6 +228,7 @@ class MainWindowBase(MainWindowABC, ABC):
         self.__free_move()
         self.__options()
         self.__context_menu()
+        build_workspace(self, *self.__undo_actions)
         self.__hover_hints()
 
     def __hover_hints(self) -> None:
@@ -264,6 +266,7 @@ class MainWindowBase(MainWindowABC, ABC):
         undo.setShortcut("Ctrl+Z")
         undo.setStatusTip("Recover last action.")
         undo.setIcon(QIcon(QPixmap("icons:undo.png")))
+        self.__undo_actions = (undo, redo)
         self.menu_edit.insertActions(self.action_new_point, [undo, redo])
         self.menu_edit.insertSeparator(self.action_new_point)
 
@@ -362,9 +365,10 @@ class MainWindowBase(MainWindowABC, ABC):
         self.status_bar.addPermanentWidget(selection_label)
 
         # FPS label on status bar right side
-        fps_label = FPSLabel(self)
-        self.main_canvas.fps_updated.connect(fps_label.update_text)
-        self.status_bar.addPermanentWidget(fps_label)
+        if ARGUMENTS.debug_mode:
+            fps_label = FPSLabel(self)
+            self.main_canvas.fps_updated.connect(fps_label.update_text)
+            self.status_bar.addPermanentWidget(fps_label)
 
         # Inputs widget
         self.inputs_widget = InputsWidget(self)
@@ -417,9 +421,6 @@ class MainWindowBase(MainWindowABC, ABC):
         debug_mode = ARGUMENTS.debug_mode
         self.console_disconnect_btn.setEnabled(not debug_mode)
         self.console_connect_btn.setEnabled(debug_mode)
-        # Splitter stretch factor
-        self.main_splitter.setStretchFactor(0, 4)
-        self.main_splitter.setStretchFactor(1, 15)
         self.mechanism_panel_splitter.setSizes([500, 200])
         # Enable mechanism menu actions when shows
         self.menu_edit.aboutToShow.connect(self.enable_mechanism_actions)
