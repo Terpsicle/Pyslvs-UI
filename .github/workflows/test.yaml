@@ -1,0 +1,32 @@
+name: Test
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Tested by hand on Windows with both versions
+        pyver: ["3.10", "3.13"]
+    runs-on: windows-latest
+    env:
+      # No screen is needed
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the engine of the same owner
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/pyslvs
+          path: engine
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.pyver }}
+      - name: Install
+        run: |
+          python -m pip install ./engine
+          python -m pip install .
+      - name: Test
+        # Leave the source folder, to test the installed program
+        shell: bash
+        run: mkdir run && cp -r test run/ && cd run && python -m unittest -v test.test_app
