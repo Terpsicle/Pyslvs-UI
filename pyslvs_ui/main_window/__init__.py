@@ -20,10 +20,10 @@ __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
 from typing import Tuple, Sequence
-from qtpy.QtCore import Slot
+from qtpy.QtCore import Slot, QTimer
 from qtpy.QtWidgets import QMessageBox, QInputDialog
 from qtpy.QtGui import QTextCursor, QCloseEvent
-from pyslvs_ui.info import XStream, logger
+from pyslvs_ui.info import ARGUMENTS, XStream, logger
 from .io import IOMethodInterface
 
 
@@ -49,8 +49,6 @@ class MainWindow(IOMethodInterface):
 
         # Start first solve function calling
         self.solve()
-        # Load project from argument
-        self.load_from_args()
 
     @staticmethod
     @Slot()
@@ -61,6 +59,10 @@ class MainWindow(IOMethodInterface):
         m.resize(1280, 760)
         m.showMaximized()
         m.main_canvas.zoom_to_fit()
+        if ARGUMENTS.full_screen:
+            m.action_full_screen.setChecked(True)
+        # Open the given file once the window is on the screen
+        QTimer.singleShot(0, m.load_from_args)
         return m
 
     def closeEvent(self, event: QCloseEvent) -> None:

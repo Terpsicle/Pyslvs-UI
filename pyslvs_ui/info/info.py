@@ -15,8 +15,9 @@ __email__ = "pyslvs@gmail.com"
 from typing import Optional
 from importlib.util import find_spec
 from enum import auto, IntEnum
-from sys import version_info as _vi
+from sys import argv, version_info as _vi
 from platform import system, release, machine, python_compiler
+from os.path import isfile
 from argparse import ArgumentParser
 from dataclasses import dataclass
 from pyslvs_ui import __version__
@@ -63,6 +64,8 @@ class Arguments:
     kernel: str = ""
     debug_mode: bool = False
     fusion: bool = False
+    full_screen: bool = False
+    platform: str = ""
     appimage_extract: bool = False
     appimage_mount: bool = False
     appimage_offset: bool = False
@@ -181,7 +184,11 @@ def parse_args() -> None:
             help="obtain offset value of 'mount' command, then mount it with: "
                  "\"sudo mount PACKAGE MOUNT -o offset=VALUE\""
         )
-    args = Arguments(**vars(parser.parse_args()))
+    options = argv[1:]
+    if len(options) == 1 and isfile(options[0]):
+        # The desktop gives only the path when a file is opened with Pyslvs
+        options.insert(0, 'gui')
+    args = Arguments(**vars(parser.parse_args(options)))
     ARGUMENTS.__dict__.update(args.__dict__)
 
 
