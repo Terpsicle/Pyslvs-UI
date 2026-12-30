@@ -15,6 +15,7 @@ New:
 
 Fixed:
 
++ The program stopped at once when Windows started it from a protected folder.
 + Saving a DXF or Solvespace export closed the program (issue 52).
 + DXF files had no unit, so parts could be imported 1000 times too big.
 + Solvespace part exports failed or had points which did not match.
