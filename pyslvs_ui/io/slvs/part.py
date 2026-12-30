@@ -58,8 +58,13 @@ def boundary_loop(
     return boundary_tmp
 
 
-def slvs2_part(vpoints: List[VPoint], radius: float, file_name: str) -> None:
-    """Generate a linkage sketch by specified radius."""
+def slvs2_part(
+    vpoints: List[VPoint],
+    radius: float,
+    hole_diameter: float,
+    file_name: str
+) -> None:
+    """Generate a linkage sketch by specified radius and hole size."""
     # Translate
     min_x = min(vpoint.cx for vpoint in vpoints)
     min_y = min(vpoint.cy for vpoint in vpoints)
@@ -124,7 +129,7 @@ def slvs2_part(vpoints: List[VPoint], radius: float, file_name: str) -> None:
         writer.param_val(writer.param_num, y)
         # Shift to 0x40
         writer.param_num += 0x2f
-        writer.param_val(writer.param_num, radius / 2)
+        writer.param_val(writer.param_num, hole_diameter / 2)
         writer.param_shift16()
     # Arc
     for i in range(len(boundary)):
@@ -212,7 +217,7 @@ def slvs2_part(vpoints: List[VPoint], radius: float, file_name: str) -> None:
         writer.entity_normal_2d(writer.entity_num, num)
         # Shift to 0x40
         writer.entity_num += 0x20
-        writer.entity_distance(writer.entity_num, radius / 2)
+        writer.entity_distance(writer.entity_num, hole_diameter / 2)
         writer.entity_shift16()
         # Add "Constraint" for centers
         writer.constraint_point(writer.constraint_num, num, center_num[index])
@@ -220,7 +225,7 @@ def slvs2_part(vpoints: List[VPoint], radius: float, file_name: str) -> None:
         # Add "Constraint" for diameter
         if index == 0:
             writer.constraint_diameter(writer.constraint_num, circles[-1],
-                                       radius)
+                                       hole_diameter)
         else:
             writer.constraint_equal_radius(writer.constraint_num, circles[-1],
                                            circles[0])

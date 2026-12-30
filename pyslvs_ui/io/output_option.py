@@ -92,6 +92,17 @@ class OutputDialog(QDialog, Ui_Dialog, metaclass=QABCMeta):
     @Slot(name='on_btn_box_accepted')
     def __accepted(self) -> None:
         """Use the file path to export the project."""
+        if (
+            self.assembly_radio.isChecked()
+            and self.hole_diameter.value() >= self.link_radius.value() * 2
+        ):
+            QMessageBox.warning(
+                self,
+                "Holes are too big",
+                "The hole diameter must be smaller than the link width, which "
+                "is twice the corner radius."
+            )
+            return
         qdir = QDir(_get_name(self.path_edit, ispath=True))
         if self.newfolder_option.isChecked():
             new_folder = self.filename_edit.placeholderText()
@@ -127,8 +138,7 @@ class SlvsOutputDialog(OutputDialog):
     format_icon = "solvespace.png"
     format_suffix = ".slvs"
     assembly_description = ("One file for each link, plus one for the whole "
-                            "mechanism. Hole diameter equals the corner "
-                            "radius.")
+                            "mechanism.")
     frame_description = "One file with the center lines of the mechanism."
 
     def __init__(self, *args):
@@ -170,7 +180,7 @@ class SlvsOutputDialog(OutputDialog):
                 return False
             slvs2_part([
                 self.vpoints[i] for i in points
-            ], self.link_radius.value(), file_name)
+            ], self.link_radius.value(), self.hole_diameter.value(), file_name)
         return True
 
 
@@ -180,8 +190,7 @@ class DxfOutputDialog(OutputDialog):
     format_icon = "dxf.png"
     format_suffix = ".dxf"
     assembly_description = ("The outline and holes of every moving link, laid "
-                            "out side by side. Hole diameter equals the "
-                            "corner radius.")
+                            "out side by side.")
     frame_description = "The center lines of the mechanism."
 
     def __init__(self, *args):
@@ -215,7 +224,7 @@ class DxfOutputDialog(OutputDialog):
         layout.addItem(
             QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Preferred)
         )
-        self.assembly_layout.insertLayout(2, layout)
+        self.assembly_layout.insertLayout(3, layout)
 
     def do(self, dir_str: QDir) -> bool:
         """Output types:
@@ -236,6 +245,7 @@ class DxfOutputDialog(OutputDialog):
             dxf_boundary(
                 self.vpoints,
                 self.link_radius.value(),
+                self.hole_diameter.value(),
                 self.interval_option.value()
                 if self.use_interval.isChecked() else 0.,
                 version,

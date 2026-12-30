@@ -46,6 +46,7 @@ def dxf_frame(
 def dxf_boundary(
     vpoints: Sequence[VPoint],
     radius: float,
+    hole_diameter: float,
     interval: float,
     version: str,
     file_name: str
@@ -82,7 +83,7 @@ def dxf_boundary(
         ) for p in vlinks[name]]
 
         for coord in centers:
-            msp.add_circle(coord, radius / 2)
+            msp.add_circle(coord, hole_diameter / 2)
 
         x_max = max(coord[0] for coord in centers)
         # Sort the centers
