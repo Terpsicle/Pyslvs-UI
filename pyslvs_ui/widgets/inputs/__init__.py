@@ -261,6 +261,10 @@ class InputsWidget(QWidget, Ui_Form):
         """Set the angle of base link and drive link."""
         if self.inputs_play_shaft.isActive():
             return
+        # Use the first input if nothing was chosen
+        if self.variable_list.currentRow() == -1 and self.variable_list.count():
+            self.variable_list.setCurrentRow(0)
+        self.__update_hint()
         row = self.variable_list.currentRow()
         enabled = row > -1
         is_rotatable = (
@@ -280,11 +284,36 @@ class InputsWidget(QWidget, Ui_Form):
         p0 = int(expr[0].replace('Point', ''))
         p1 = int(expr[1].replace('Point', ''))
         value = float(expr[2])
+        # Show the value without moving the mechanism
+        self.dial.blockSignals(True)
+        self.dial_spinbox.blockSignals(True)
         if p0 == p1:
             self.__set_unit_mode()
         else:
             self.__set_angle_mode()
         self.dial.set_value(value if enabled else 0)
+        self.dial_spinbox.setValue(self.dial.value())
+        self.dial.blockSignals(False)
+        self.dial_spinbox.blockSignals(False)
+
+    def __update_hint(self) -> None:
+        """Explain why the mechanism can not be played."""
+        missing = self.dof() - self.input_count()
+        if not self.vpoints:
+            text = ("Load an example from the File menu, or draw a mechanism, "
+                    "to begin.")
+        elif self.dof() < 1:
+            text = "This mechanism is locked, so it can not be played."
+        elif missing > 0:
+            text = (f"Add {missing} more input{'s' if missing > 1 else ''} to "
+                    f"play: choose a base point, then a driver point, then "
+                    f"press Add input.")
+        elif missing < 0:
+            text = f"Too many inputs. Remove {-missing} to play."
+        else:
+            text = ""
+        self.play_hint.setText(text)
+        self.play_hint.setVisible(bool(text))
 
     def variable_excluding(self, row: Optional[int] = None) -> None:
         """Remove variable if the point was been deleted. Default: all."""
@@ -370,8 +399,8 @@ class InputsWidget(QWidget, Ui_Form):
                 f'Point{p1}',
                 f"{self.vpoints[p0].slope_angle(self.vpoints[p1]):.02f}",
             ]))
-        self.__dial_ok()
         self.solve()
+        self.__dial_ok()
 
     @Slot(bool, name='on_variable_play_toggled')
     def __play(self, toggled: bool) -> None:
