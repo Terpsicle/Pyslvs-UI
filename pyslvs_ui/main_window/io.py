@@ -31,6 +31,7 @@ from qtpy.QtGui import (
 from pyslvs import parse_params, VLink
 from pyslvs_ui import __version__
 from pyslvs_ui.qt_patch import qt_image_format, qt_image_suffix
+from pyslvs_ui import __url__
 from pyslvs_ui.info import (
     ARGUMENTS,
     logger,
@@ -163,7 +164,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
     @Slot(name='on_action_github_repository_triggered')
     def __show_github(self) -> None:
         """Open website: Github repository"""
-        self.__open_url("https://github.com/KmolYuan/Pyslvs-UI")
+        self.__open_url(__url__)
 
     @Slot(name='on_action_documentation_triggered')
     def __show_doc(self) -> None:
@@ -565,7 +566,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
     @Slot(name='on_action_report_issue_triggered')
     def __report_issue(self) -> None:
         """Open website: Pyslvs issue page."""
-        self.__open_url("https://github.com/KmolYuan/Pyslvs-UI/issues")
+        self.__open_url(f"{__url__}/issues")
 
     def check_file_changed(self) -> bool:
         """If the user has not saved the change.

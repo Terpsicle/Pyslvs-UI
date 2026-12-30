@@ -23,7 +23,9 @@ python --version
 python -m pip --version
 
 # Install python dependencies
-python -m pip install .
+# The engine of this version is not on PyPI, so use its source folder
+python -m pip install "${PYSLVS_ENGINE:-../pyslvs}" || exit
+python -m pip install . || exit
 
 ########################################################################
 # Pack executable

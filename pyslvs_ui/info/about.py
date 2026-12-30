@@ -10,7 +10,7 @@ __email__ = "pyslvs@gmail.com"
 from requests import get as get_url
 from qtpy.QtCore import Qt, QCoreApplication
 from qtpy.QtWidgets import QDialog, QWidget, QProgressDialog
-from pyslvs_ui import __version__
+from pyslvs_ui import __original_url__, __url__, __version__
 from .info import SYS_INFO, ARGUMENTS
 from .logging_handler import logger
 from .about_ui import Ui_Dialog
@@ -57,13 +57,15 @@ class PyslvsAbout(QDialog, Ui_Dialog):
         self.setWindowFlags(self.windowFlags()
                             & ~Qt.WindowContextHelpButtonHint)
         self.title_label.setText(html(_title("Pyslvs") + _content(
-            f"Version {__version__} 2016-2022"
+            f"Version {__version__}, a modified version of Pyslvs 22.07.0"
         )))
         self.description_text.setText(html(_content(
             "A GUI-based tool use to solving 2D linkage subject.",
-            f"Author: {__author__}",
-            f"Email: {__email__}",
-            "If you want to know more, see to our website or contact the email.",
+            f"Original author: {__author__}, 2016-2022 ({__original_url__})",
+            "Modified in December 2026. The changes and the source code are at "
+            f"{__url__}",
+            "Please report problems with this version there, "
+            "not to the original author.",
         )))
         self.license_text.setText(LICENSE_STRING)
         self.ver_text.setText(html(_order_list(*SYS_INFO)))
@@ -103,7 +105,7 @@ def check_update(dlg: QProgressDialog) -> str:
                 dlg.setValue(i + 1)
                 continue
         url = (
-            f"https://github.com/KmolYuan/Pyslvs-UI/releases/tag/"
+            f"{__url__}/releases/tag/"
             f"v{next_ver[0]}.{next_ver[1]:02}.{next_ver[2]}"
         )
         request = get_url(url)
