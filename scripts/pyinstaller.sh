@@ -37,10 +37,13 @@ if [[ "$(uname)" == "Darwin" ]] || [[ "$(uname)" == "Linux" ]]; then
   CONSOLE=-w
   ICON=icns
   ICON_PATH="pyslvs_ui/icons/*:pyslvs_ui/icons"
+  SPLASH=
 else
-  CONSOLE=-c
+  CONSOLE=-w
   ICON=ico
   ICON_PATH="pyslvs_ui/icons/*;pyslvs_ui/icons"
+  # Shown at once, since unpacking the executable takes several seconds
+  SPLASH="--splash pyslvs_ui/icons/splash.png"
 fi
 
 # Run PyInstaller
@@ -48,6 +51,9 @@ python -m pip install PyInstaller || exit
 python -m PyInstaller ${CONSOLE} -F "${REPODIR}/scripts/entry.py" -n ${APP} \
   -i "pyslvs_ui/icons/main.${ICON}" \
   --add-data ${ICON_PATH} \
+  --hidden-import numpy.core.multiarray \
+  --hidden-import scipy.signal \
+  ${SPLASH} \
   --additional-hooks-dir "${REPODIR}/scripts"
 cd "${REPODIR}/dist" || exit
 if [[ "$(uname)" == "Darwin" ]] || [[ "$(uname)" == "Linux" ]]; then

@@ -12,6 +12,15 @@ from time import process_time
 _app = None
 
 
+def _close_boot_splash() -> None:
+    """Close the picture shown while the packed executable is unpacking."""
+    try:
+        import pyi_splash
+    except ImportError:
+        return
+    pyi_splash.close()
+
+
 def main() -> None:
     """Startup function."""
     global _app
@@ -35,6 +44,8 @@ def main() -> None:
         sp.showMessage(f"{__author__} {__copyright__}",
                        Qt.AlignBottom | Qt.AlignRight)
         sp.show()
+        _app.processEvents()
+        _close_boot_splash()
         # Force enable fusion style on macOS
         if system() == 'Darwin':
             ARGUMENTS.fusion = True
