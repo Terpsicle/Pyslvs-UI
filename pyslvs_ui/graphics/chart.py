@@ -13,7 +13,8 @@ __email__ = "pyslvs@gmail.com"
 from typing import Sequence, List
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import QWidget, QVBoxLayout, QDialog
-from matplotlib import rc_context
+from cycler import cycler
+from matplotlib import rcParams
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qt5agg import (
@@ -33,7 +34,13 @@ _CHART_STYLE = {
     'xtick.color': UI['dim'],
     'ytick.color': UI['dim'],
     'text.color': UI['text'],
+    'legend.facecolor': UI['raised'],
+    'legend.edgecolor': UI['edge'],
+    'axes.prop_cycle': cycler(color=[
+        UI['accent_line'], "#dba84f", "#8fbc93", "#d97b76", "#b79adb",
+    ]),
 }
+rcParams.update(_CHART_STYLE)
 
 
 class DataChart(QWidget):
@@ -45,18 +52,18 @@ class DataChart(QWidget):
         """Input title and two axises, QChart class has no parent."""
         super(DataChart, self).__init__(parent)
         layout = QVBoxLayout(self)
-        with rc_context(_CHART_STYLE):
-            figure = Figure()
+        figure = Figure(layout='constrained')
         canvas = FigureCanvasQTAgg(figure)
         layout.addWidget(NavigationToolbar2QT(canvas, self))
         layout.addWidget(canvas)
         self._ax = []
         for i in range(1, row * col + 1):
-            with rc_context(_CHART_STYLE):
-                self._ax.append(figure.add_subplot(row, col, i, polar=polar))
+            self._ax.append(figure.add_subplot(row, col, i, polar=polar))
 
         def set_margin(m: float) -> None:
-            figure.tight_layout(pad=m)
+            # The unit is the font size, and there are 72 points in an inch
+            pad = m * rcParams['font.size'] / 72
+            figure.get_layout_engine().set(w_pad=pad, h_pad=pad)
 
         self.set_margin = set_margin
 
@@ -78,6 +85,9 @@ class DataChartDialog(QDialog):
         layout = QVBoxLayout(self)
         self._chart = DataChart(self, row, col, polar)
         layout.addWidget(self._chart)
+        # Leave enough height for every row
+        height = self.screen().availableGeometry().height() * 9 // 10
+        self.resize(820, min(height, 170 + 190 * row))
 
     def ax(self) -> Sequence[Axes]:
         """Wrapper method."""

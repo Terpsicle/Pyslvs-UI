@@ -151,14 +151,14 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
         # Joint size
         self.joint_size = 5
         # Canvas line width
-        self.link_width = 3
-        self.path_width = 3
+        self.link_width = 2
+        self.path_width = 2
         # Font size
-        self.font_size = 15
+        self.font_size = 9
         # Show point mark or dimension
         self.show_ticks = _TickMark.SHOW
         self.show_point_mark = True
-        self.show_dimension = True
+        self.show_dimension = False
         # Path track
         self.path = _PathOption()
         # Path solving
