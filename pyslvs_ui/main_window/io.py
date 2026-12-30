@@ -208,6 +208,7 @@ class IOMethodInterface(ActionMethodInterface, ABC):
         self.entities_link.clear()
         self.vpoint_list.clear()
         self.vlink_list[1:] = []
+        self.vlink_list[0].set_points(())
         self.entities_expr.clear()
         self.inputs_widget.variable_reload()
         self.project_widget.reset()

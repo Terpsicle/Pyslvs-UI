@@ -152,6 +152,7 @@ class InputsWidget(QWidget, Ui_Form):
     def clear(self) -> None:
         """Clear function to reset widget status."""
         self.__paths = {_AUTO_PATH: self.__paths[_AUTO_PATH]}
+        self.__slider_paths = {_AUTO_PATH: self.__slider_paths[_AUTO_PATH]}
         for _ in range(self.record_list.count() - 1):
             self.record_list.takeItem(1)
         self.variable_list.clear()
