@@ -436,18 +436,23 @@ class InputsWidget(QWidget, Ui_Form):
             ))
             return
         path, path_slider = self.main_canvas.get_record_path()
-        name, ok = QInputDialog.getText(
+        text, _ = QInputDialog.getText(
             self,
-            "Recording completed!",
-            "Please input name tag:"
+            "Recording finished",
+            "Name this path:"
         )
         i = 0
-        name = name or f"Record_{i}"
+        name = text or f"Record_{i}"
         while name in self.__paths:
             name = f"Record_{i}"
             i += 1
-        QMessageBox.information(self, "Record",
-                                "The name tag is being used or empty.")
+        if text and name != text:
+            QMessageBox.information(
+                self,
+                "Record",
+                f"\"{text}\" is already used, so the path was saved as "
+                f"\"{name}\"."
+            )
         self.add_path(name, path, path_slider)
 
     def add_path(self, name: str, path: _Paths, slider: _SliderPaths) -> None:
