@@ -14,22 +14,35 @@ from typing import (
 from abc import abstractmethod, ABC
 from dataclasses import dataclass, field
 from enum import auto, unique, IntEnum
-from math import radians, sin, cos, atan2, hypot, isnan
+from math import (
+    radians, sin, cos, atan2, hypot, isnan, ceil, floor, log10, inf,
+)
 from functools import reduce
-from qtpy.QtCore import Slot, Qt, QPointF, QRectF, QSizeF, Signal, QLineF
+from numpy import array, concatenate, linspace
+from qtpy.QtCore import (
+    Slot, Qt, QPointF, QRectF, QSize, QSizeF, Signal, QLineF,
+)
 from qtpy.QtWidgets import QWidget, QSizePolicy
 from qtpy.QtGui import (
-    QPolygonF, QPainter, QBrush, QPen, QColor, QFont,
-    QPainterPath, QImage, QPaintEvent, QMouseEvent,
+    QPolygonF, QPainter, QBrush, QPen, QColor, QFont, QFontMetricsF,
+    QPainterPath, QImage, QPixmap, QPaintEvent, QMouseEvent,
 )
 from pyslvs import VPoint, edges_view, parse_pos
 from pyslvs.graph import Graph
 from pyslvs_ui.qt_patch import QABCMeta
-from .color import color_num, color_qt, target_path_style
+from .color import color_num, target_path_style
+from .theme import Skin, SCREEN, PAPER
 
 _T = TypeVar('_T')
 _Coord = Tuple[float, float]
-LINK_COLOR = QColor(226, 219, 190)
+_Label = Tuple[str, QPointF, str, float, QColor]
+_LabelKey = Tuple[str, int, str, int, float]
+_Curve = Tuple[Sequence[_Coord], int, float, QPainterPath]
+# Space for the halo around the names
+_HALO = 3
+# Directions where a name can be placed
+_SIDES = array([(cos(radians(i * 45 - 45)), sin(radians(i * 45 - 45)))
+                for i in range(8)])
 
 
 @overload
@@ -161,10 +174,25 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
         self.monochrome = False
         # Grab mode
         self.__grab_mode = False
+        # Names waiting to be drawn, and the side where they were placed
+        self.__labels: List[_Label] = []
+        self.__label_side: Dict[str, int] = {}
+        # Pictures of the names and shapes of the paths, slow to draw again
+        self.__label_pictures: Dict[_LabelKey, QPixmap] = {}
+        self.__curves: Dict[int, _Curve] = {}
 
     def switch_grab(self) -> None:
         """Start grab mode."""
         self.__grab_mode = not self.__grab_mode
+
+    @property
+    def skin(self) -> Skin:
+        """The colors on the screen, or the colors of the saved pictures."""
+        return PAPER if self.__grab_mode else SCREEN
+
+    def text_font(self, larger: int = 0) -> QFont:
+        """Font of the canvas."""
+        return QFont("Segoe UI", self.font_size + larger)
 
     @staticmethod
     def zoom_factor(
@@ -192,7 +220,11 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
         """
         if not self.__grab_mode:
             self.painter.begin(self)
-            self.painter.fillRect(event.rect(), QBrush(Qt.white))
+            self.painter.fillRect(event.rect(), QColor(self.skin.back))
+        self.painter.setRenderHints(QPainter.Antialiasing
+                                    | QPainter.TextAntialiasing
+                                    | QPainter.SmoothPixmapTransform)
+        self.__labels.clear()
         # Translation
         self.painter.translate(self.ox, self.oy)
         # Background
@@ -206,44 +238,172 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
             ), self.background, QRectF(rect))
             self.painter.setOpacity(1)
         # Show frame
-        pen = QPen(Qt.blue)
-        pen.setWidth(1)
-        self.painter.setPen(pen)
-        self.painter.setFont(QFont("Arial", self.font_size))
-        # Draw origin lines
-        if self.show_ticks not in {_TickMark.SHOW, _TickMark.SHOW_NUM}:
-            return
-        pen.setColor(Qt.gray)
-        self.painter.setPen(pen)
-        x_l = -self.ox
-        x_r = self.width() - self.ox
-        self.painter.drawLine(QLineF(x_l, 0, x_r, 0))
-        y_t = self.height() - self.oy
-        y_b = -self.oy
-        self.painter.drawLine(QLineF(0, y_b, 0, y_t))
-
-        def indexing(v: float) -> int:
-            """Draw tick."""
-            return int(v / self.zoom - v / self.zoom % 5)
-
-        # Draw tick
-        for x in range(indexing(x_l), indexing(x_r) + 1, 5):
-            if x == 0:
-                continue
-            is_ten = x % 10 == 0
-            end = QPointF(x * self.zoom, -10 if is_ten else -5)
-            self.painter.drawLine(QPointF(x, 0) * self.zoom, end)
-            if self.show_ticks == _TickMark.SHOW_NUM and is_ten:
-                self.painter.drawText(end + QPointF(0, 3), f"{x}")
-        for y in range(indexing(y_b), indexing(y_t) + 1, 5):
-            if y == 0:
-                continue
-            is_ten = y % 10 == 0
-            end = QPointF(10 if is_ten else 5, y * self.zoom)
-            self.painter.drawLine(QPointF(0, y) * self.zoom, end)
-            if self.show_ticks == _TickMark.SHOW_NUM and is_ten:
-                self.painter.drawText(end + QPointF(3, 0), f"{-y}")
+        self.painter.setFont(self.text_font())
+        if self.show_ticks in {_TickMark.SHOW, _TickMark.SHOW_NUM}:
+            self.__draw_grid()
         # Please to call the "end" method when ending paint event.
+
+    def grid_step(self) -> Tuple[float, int]:
+        """The distance of the grid lines and how many make a major one.
+
+        The distance is 1, 2 or 5 times a power of ten,
+        depends on the zoom rate.
+        """
+        least = 14 / self.zoom
+        power = 10. ** floor(log10(least))
+        for number, major in ((1, 5), (2, 5), (5, 2), (10, 5)):
+            if number * power >= least:
+                return number * power, major
+        return 10 * power, 5
+
+    def __draw_grid(self) -> None:
+        """Draw the grid lines (or the tick marks on paper) and the origin."""
+        step, major = self.grid_step()
+        # Whole pixels keep the thin lines sharp
+        ox = round(self.ox) + .5 - self.ox
+        oy = round(self.oy) + .5 - self.oy
+        x_l, x_r = -self.ox, self.width() - self.ox
+        y_t, y_b = -self.oy, self.height() - self.oy
+        minor_lines = []
+        major_lines = []
+        numbers = []
+        skin = self.skin
+        for low, high, vertical in ((x_l, x_r, True), (y_t, y_b, False)):
+            for i in range(ceil(low / self.zoom / step),
+                           floor(high / self.zoom / step) + 1):
+                if i == 0:
+                    continue
+                v = float(round(i * step * self.zoom))
+                is_major = i % major == 0
+                if skin.grid:
+                    begin, end = (y_t, y_b) if vertical else (x_l, x_r)
+                elif vertical:
+                    begin, end = -10 if is_major else -5, 0
+                else:
+                    begin, end = 0, 10 if is_major else 5
+                if vertical:
+                    line = QLineF(v + ox, begin, v + ox, end)
+                else:
+                    line = QLineF(begin, v + oy, end, v + oy)
+                (major_lines if is_major else minor_lines).append(line)
+                if is_major and self.show_ticks == _TickMark.SHOW_NUM:
+                    numbers.append((
+                        QPointF(v + 3, -4) if vertical else QPointF(4, v - 3),
+                        f"{i * step if vertical else -i * step:g}"
+                    ))
+        for lines, color in (
+            (minor_lines, skin.grid or skin.axis),
+            (major_lines, skin.grid_major or skin.axis),
+            ([QLineF(x_l, oy, x_r, oy), QLineF(ox, y_t, ox, y_b)], skin.axis),
+        ):
+            self.painter.setPen(QPen(QColor(color), 1))
+            self.painter.drawLines(lines)
+        self.painter.setPen(QColor(skin.label_dim))
+        self.painter.setFont(self.text_font(-1))
+        for pos, text in numbers:
+            self.painter.drawText(pos, text)
+        self.painter.setFont(self.text_font())
+
+    def draw_scale_bar(self) -> None:
+        """Draw the length of a major grid distance at the corner."""
+        if self.show_ticks == _TickMark.HIDE:
+            return
+        step, major = self.grid_step()
+        length = step * major * self.zoom
+        x = 16 - self.ox
+        y = self.height() - self.oy - 16
+        self.painter.setPen(QPen(QColor(self.skin.label_dim), 1.5))
+        self.painter.drawPolyline(
+            QPointF(x, y - 5), QPointF(x, y),
+            QPointF(x + length, y), QPointF(x + length, y - 5)
+        )
+        self.painter.setFont(self.text_font(-1))
+        self.painter.drawText(QPointF(x + 4, y - 6), f"{step * major:g} mm")
+        self.painter.setFont(self.text_font())
+
+    def add_label(self, key: str, pos: QPointF, text: str, gap: float,
+                  dim: bool = False) -> None:
+        """Place a name near by the position when calling "draw_labels"."""
+        skin = self.skin
+        color = QColor(skin.label_dim if dim else skin.label)
+        self.__labels.append((key, pos, text, gap, color))
+
+    def draw_labels(self, segments: Sequence[Tuple[QPointF, QPointF]]) -> None:
+        """Draw the names, avoid covering the links and the other names.
+
+        A name stays at the same side until there is a much better one,
+        otherwise the names will jump around when playing.
+        """
+        if not self.__labels:
+            return
+        metrics = QFontMetricsF(self.text_font())
+        height = metrics.height()
+        # Sample points on the lines
+        k = linspace(0, 1, 40)[:, None]
+        blocks = [array([[a.x(), a.y()]]) * (1 - k) + array([[b.x(), b.y()]])
+                  * k for a, b in segments]
+        blocks.append(array([[pos.x(), pos.y()]
+                             for _, pos, _, gap, _ in self.__labels if gap]
+                            or [[inf, inf]]))
+        lines = concatenate(blocks)
+        view = QRectF(-self.ox, -self.oy, self.width(), self.height())
+        used: List[QRectF] = []
+        for key, pos, text, gap, color in self.__labels:
+            width = metrics.width(text)
+            x = pos.x() + _SIDES[:, 0] * (gap + width / 2)
+            y = pos.y() + _SIDES[:, 1] * (gap + height / 2)
+            covered = (
+                (abs(lines[:, 0, None] - x) < width / 2 + 3)
+                & (abs(lines[:, 1, None] - y) < height / 2 + 1)
+            ).sum(axis=0)
+            best = (inf, 0, QRectF())
+            for i in range(len(_SIDES)):
+                rect = QRectF(x[i] - width / 2, y[i] - height / 2, width,
+                              height)
+                score = min(int(covered[i]), 8) + i * .1
+                score += 12 * sum(rect.intersects(u) for u in used)
+                if not view.contains(rect):
+                    score += 50
+                if self.__label_side.get(key) == i:
+                    score -= 4
+                if score < best[0]:
+                    best = (score, i, rect)
+            _, self.__label_side[key], rect = best
+            used.append(rect)
+            self.painter.drawPixmap(rect.topLeft() - QPointF(_HALO, _HALO),
+                                    self.__label_picture(text, color))
+        self.__labels.clear()
+
+    def __label_picture(self, text: str, color: QColor) -> QPixmap:
+        """Return the picture of a name with a halo around the letters.
+
+        Drawing the letters is slow, so the pictures are kept.
+        """
+        ratio = self.devicePixelRatioF()
+        key = (text, color.rgba(), self.skin.back, self.font_size, ratio)
+        picture = self.__label_pictures.get(key)
+        if picture is not None:
+            return picture
+        font = self.text_font()
+        metrics = QFontMetricsF(font)
+        size = QSizeF(metrics.width(text), metrics.height())
+        size += QSizeF(2 * _HALO, 2 * _HALO)
+        picture = QPixmap((size * ratio).toSize() + QSize(1, 1))
+        picture.setDevicePixelRatio(ratio)
+        picture.fill(Qt.transparent)
+        path = QPainterPath()
+        path.addText(_HALO, _HALO + metrics.ascent(), font, text)
+        painter = QPainter(picture)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.strokePath(path, QPen(
+            QColor(self.skin.back), 3.5, Qt.SolidLine, Qt.RoundCap,
+            Qt.RoundJoin))
+        painter.fillPath(path, color)
+        painter.end()
+        if len(self.__label_pictures) > 300:
+            self.__label_pictures.clear()
+        self.__label_pictures[key] = picture
+        return picture
 
     def draw_circle(self, p: QPointF, r: float) -> None:
         """Draw circle."""
@@ -259,42 +419,55 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
         mul: int = 1
     ) -> None:
         """Draw a joint."""
+        skin = self.skin
         if self.monochrome or color is None:
-            color = Qt.black
+            color = QColor(skin.ink)
         else:
-            color = QColor(*color)
-        pen = QPen(color)
-        pen.setWidth(2)
-        self.painter.setPen(pen)
-        x = cx * self.zoom
-        y = cy * -self.zoom
-        if fixed:
-            # Draw a triangle below
-            self.painter.drawPolygon(
-                QPointF(x, y),
-                QPointF(x - self.joint_size, y + 2 * self.joint_size),
-                QPointF(x + self.joint_size, y + 2 * self.joint_size)
-            )
+            color = skin.color(color)
+        pos = QPointF(cx * self.zoom, cy * -self.zoom)
         r = self.joint_size
-        for _ in range(1 if mul < 1 else mul):
-            self.draw_circle(QPointF(x, y), r)
-            r += 5
+        if fixed:
+            self.__draw_support(pos, r)
+        pen = QPen(color, 2)
+        self.painter.setPen(pen)
+        self.painter.setBrush(QColor(skin.back))
+        self.draw_circle(pos, r)
+        self.painter.setBrush(Qt.NoBrush)
+        if mul > 1:
+            # A joint which connects more than two links
+            pen.setWidthF(1.)
+            self.painter.setPen(pen)
+            self.draw_circle(pos, r + 3.5)
+        self.point_label(i, cx, cy, pos)
+
+    def point_label(self, i: int, cx: float, cy: float, pos: QPointF) -> None:
+        """Add the name of a joint."""
         if not self.show_point_mark:
             return
-        pen.setColor(Qt.darkGray)
-        pen.setWidth(2)
-        self.painter.setPen(pen)
-        text = f"[Point{i}]"
+        text = f"Point{i}"
         if self.show_dimension:
-            text += f":({cx:.02f}, {cy:.02f})"
-        self.painter.drawText(QPointF(x, y) + QPointF(6, -6), text)
+            text += f" ({cx:.02f}, {cy:.02f})"
+        self.add_label(f"{i}", pos, text, self.joint_size + 6)
+
+    def __draw_support(self, pos: QPointF, r: float) -> None:
+        """Draw the symbol of a fixed support."""
+        pen = QPen(QColor(self.skin.label_dim), 1.5)
+        pen.setJoinStyle(Qt.RoundJoin)
+        self.painter.setPen(pen)
+        base = pos + QPointF(0, 2.6 * r)
+        self.painter.drawPolyline(base - QPointF(1.4 * r, 0), pos,
+                                  base + QPointF(1.4 * r, 0))
+        self.painter.drawLine(base - QPointF(2 * r, 0), base + QPointF(2 * r, 0))
+        for i in range(-2, 3):
+            p = base + QPointF(i * .85 * r + .3 * r, 0)
+            self.painter.drawLine(p, p + QPointF(-.6 * r, .7 * r))
 
     def draw_ranges(self) -> None:
         """Draw rectangle ranges."""
         pen = QPen()
-        pen.setWidth(5)
+        pen.setWidth(2)
         for i, (tag, rect) in enumerate(self.ranges.items()):
-            range_color = QColor(color_num(i + 1))
+            range_color = self.skin.color(color_num(i + 1).getRgb()[:3])
             range_color.setAlpha(30)
             self.painter.setBrush(range_color)
             range_color.setAlpha(255)
@@ -325,6 +498,8 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
                 line, dot = target_path_style(0)
             else:
                 line, dot = target_path_style(i + 1)
+            line = self.skin.color(line.getRgb()[:3])
+            dot = self.skin.color(dot.getRgb()[:3])
             pen.setColor(line)
             self.painter.setPen(pen)
             if len(path) == 1:
@@ -398,7 +573,7 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
         # Color
         pen = self.painter.pen()
         color = pen.color()
-        pen.setColor(color.darker())
+        pen.setColor(QColor(self.skin.label))
         self.painter.setPen(pen)
         self.painter.drawText(first_point, text)
         pen.setColor(color)
@@ -407,27 +582,34 @@ class BaseCanvas(QWidget, metaclass=QABCMeta):
 
     def draw_curve(self, path: Sequence[_Coord]) -> None:
         """Draw path as curve."""
+        # Holding the path makes sure that its ID is not used by another one
+        curve = self.__curves.get(id(path))
+        if curve is None or curve[1:3] != (len(path), self.zoom):
+            if len(self.__curves) > 100:
+                self.__curves.clear()
+            curve = (path, len(path), self.zoom, self.__curve_shape(path))
+            self.__curves[id(path)] = curve
+        self.painter.drawPath(curve[3])
+
+    def __curve_shape(self, path: Sequence[_Coord]) -> QPainterPath:
+        """The shape of a path, leave the unsolvable parts blank."""
+        shape = QPainterPath()
         if len(set(path)) < 2:
-            return
-        painter_path = QPainterPath()
-        error = False
+            return shape
+        broken = True
         for i, (x, y) in enumerate(path):
             if isnan(x):
-                error = True
-                self.painter.drawPath(painter_path)
-                painter_path = QPainterPath()
+                broken = True
+                continue
+            p = QPointF(x, -y) * self.zoom
+            if i == 0:
+                shape.addEllipse(p, 2, 2)
+            if broken:
+                shape.moveTo(p)
+                broken = False
             else:
-                p = QPointF(x, -y) * self.zoom
-                if i == 0:
-                    painter_path.moveTo(p)
-                    self.draw_circle(p, 2)
-                    continue
-                if error:
-                    painter_path.moveTo(p)
-                    error = False
-                else:
-                    painter_path.lineTo(p)
-        self.painter.drawPath(painter_path)
+                shape.lineTo(p)
+        return shape
 
     def draw_dot(self, path: Sequence[_Coord]) -> None:
         """Draw path as dots."""
@@ -624,12 +806,11 @@ class PreviewCanvas(BaseCanvas):
             self.ox = width / 2
             self.oy = height / 2
         super(PreviewCanvas, self).paintEvent(event)
-        pen = QPen()
-        pen.setWidth(self.joint_size)
+        pen = QPen(self.skin.color('blue'))
+        pen.setWidth(self.link_width)
+        pen.setJoinStyle(Qt.RoundJoin)
         self.painter.setPen(pen)
-        color = color_qt('dark-gray') if self.monochrome else LINK_COLOR
-        color.setAlpha(150)
-        self.painter.setBrush(QBrush(color))
+        self.painter.setBrush(self.skin.fill(self.monochrome))
         # Links
         for link in self.graph.vertices:
             if link == self.grounded:
@@ -656,24 +837,22 @@ class PreviewCanvas(BaseCanvas):
             x *= self.zoom
             y *= -self.zoom
             if self.monochrome:
-                color = Qt.black
+                color = QColor(self.skin.ink)
             elif node in self.driver:
-                color = color_qt('red')
+                color = self.skin.color('red')
             elif node in self.target:
-                color = color_qt('orange')
+                color = self.skin.color('orange')
             elif self.get_status(node):
-                color = color_qt('green')
+                color = self.skin.color('green')
             else:
-                color = color_qt('blue')
+                color = self.skin.color('blue')
             pen.setColor(color)
             self.painter.setPen(pen)
             self.painter.setBrush(QBrush(color))
             self.draw_circle(QPointF(x, y), self.joint_size)
-            pen.setColor(Qt.black)
-            self.painter.setPen(pen)
 
         # Text of node
-        pen.setColor(Qt.black)
+        pen.setColor(QColor(self.skin.label))
         self.painter.setPen(pen)
         for node, (x, y) in self.pos.items():
             if node in self.same:

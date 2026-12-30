@@ -375,10 +375,8 @@ class IOMethodInterface(ActionMethodInterface, ABC):
     @Slot()
     def export_image(self) -> None:
         """Picture save function."""
-        if self.prefer.grab_no_background_option:
-            pixmap = self.main_canvas.grab_no_background()
-        else:
-            pixmap = self.main_canvas.grab()
+        pixmap = self.main_canvas.grab_picture(
+            transparent=self.prefer.grab_no_background_option)
         file_name = self.output_to("picture", qt_image_format)
         if not file_name:
             return
@@ -493,10 +491,8 @@ class IOMethodInterface(ActionMethodInterface, ABC):
     @Slot(name='on_action_screenshot_triggered')
     def save_picture_clipboard(self) -> None:
         """Capture the canvas image to clipboard."""
-        if self.prefer.grab_no_background_option:
-            pixmap = self.main_canvas.grab_no_background()
-        else:
-            pixmap = self.main_canvas.grab()
+        pixmap = self.main_canvas.grab_picture(
+            transparent=self.prefer.grab_no_background_option)
         QApplication.clipboard().setPixmap(pixmap)
         QMessageBox.information(
             self,

@@ -32,8 +32,9 @@ def color_num(color_index: int) -> QColor:
 
 def color_icon(name: _Color, size: int = 20) -> QIcon:
     """Get color block as QIcon by name."""
+    from .theme import SCREEN
     color_block = QPixmap(QSize(size, size))
-    color_block.fill(color_qt(name))
+    color_block.fill(SCREEN.color(name))
     return QIcon(color_block)
 
 

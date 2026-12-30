@@ -9,13 +9,11 @@ from qtpy.QtWidgets import (
     QWidget, QDialog, QVBoxLayout, QHBoxLayout, QSlider, QPushButton, QLabel,
     QSpacerItem, QSizePolicy, QDoubleSpinBox, QComboBox,
 )
-from qtpy.QtGui import QPaintEvent, QPen, QPixmap, QIcon
+from qtpy.QtGui import QColor, QPaintEvent, QPen, QPixmap, QIcon
 from numpy import array, ndarray, isclose, isnan
 from pyslvs import VPoint, VLink, VJoint
 from pyslvs.optimization import derivative
-from pyslvs_ui.graphics import (
-    AnimationCanvas, color_qt, convex_hull, LINK_COLOR,
-)
+from pyslvs_ui.graphics import AnimationCanvas, convex_hull
 
 _Coord = Tuple[float, float]
 _Paths = Sequence[Sequence[_Coord]]
@@ -80,8 +78,9 @@ class _DynamicCanvas(AnimationCanvas):
         super(_DynamicCanvas, self).paintEvent(event)
         pen = QPen()
         pen.setWidth(self.link_width)
-        brush = color_qt('dark-gray') if self.monochrome else LINK_COLOR
-        self.painter.setBrush(brush)
+        skin = self.skin
+        pen.setJoinStyle(Qt.RoundJoin)
+        self.painter.setBrush(skin.fill(self.monochrome))
         for vlink in self.vlinks:
             if vlink.name == VLink.FRAME or not vlink.points:
                 continue
@@ -95,7 +94,8 @@ class _DynamicCanvas(AnimationCanvas):
                     x, y = self.path.slider_path[i][self.ind]
                 points.append((x * self.zoom, y * -self.zoom))
             qpoints = convex_hull(points, as_qpoint=True)
-            pen.setColor(Qt.black if self.monochrome else color_qt(vlink.color))
+            pen.setColor(QColor(skin.ink) if self.monochrome
+                         else skin.color(vlink.color))
             self.painter.setPen(pen)
             self.painter.drawPolygon(*qpoints)
         self.painter.setBrush(Qt.NoBrush)
@@ -107,15 +107,17 @@ class _DynamicCanvas(AnimationCanvas):
             for i, path in paths:
                 vpoint = self.vpoints[i]
                 if self.monochrome:
-                    color = color_qt('gray')
+                    color = skin.color('gray')
                 else:
-                    color = color_qt(vpoint.color)
+                    color = skin.color(vpoint.color)
                 pen.setColor(color)
                 self.painter.setPen(pen)
                 self.draw_curve(path)
                 x, y = path[self.ind]
                 zoom = 1.
-                for vec, color in [(vel[i], Qt.blue), (acc[i], Qt.red)]:
+                for vec, color in [
+                    (vel[i], QColor(skin.select)), (acc[i], skin.color('red'))
+                ]:
                     if self.ind >= len(vec):
                         break
                     vx, vy = vec[self.ind]
@@ -130,6 +132,7 @@ class _DynamicCanvas(AnimationCanvas):
                     self.painter.setPen(pen)
                     self.draw_arrow(x, y, x + r * cos(th), y + r * sin(th))
                 self.draw_point(i, x, y, vpoint.grounded(), vpoint.color)
+        self.draw_labels([])
         self.painter.end()
 
 

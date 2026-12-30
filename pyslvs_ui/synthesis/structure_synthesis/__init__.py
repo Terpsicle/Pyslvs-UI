@@ -417,7 +417,9 @@ class StructureSynthesis(QWidget, Ui_Form):
             item = self.structure_list.currentItem()
         else:
             item = self.structure_list.item(row)
-        return item.icon().pixmap(self.structure_list.iconSize()).toImage()
+        # The "On" state has the colors for the white background
+        return item.icon().pixmap(
+            self.structure_list.iconSize(), QIcon.Normal, QIcon.On).toImage()
 
     @Slot(QPoint)
     def __structure_list_context_menu(self, point) -> None:

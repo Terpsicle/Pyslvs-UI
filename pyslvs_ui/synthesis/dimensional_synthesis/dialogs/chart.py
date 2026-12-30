@@ -57,7 +57,7 @@ class ChartDialog(QDialog):
         ax = chart.ax()
         for i, data in enumerate(self.algorithm_data):
             a = array(data['time_fitness'], dtype=float)
-            ax[0].plot(a[:, x_i], a[:, y_i], 'bs-', label=f"Task {i + 1}")
+            ax[0].plot(a[:, x_i], a[:, y_i], 's-', label=f"Task {i + 1}")
             ax[0].set_xlabel(x_l)
             ax[0].set_ylabel(y_l)
             ax[0].legend()

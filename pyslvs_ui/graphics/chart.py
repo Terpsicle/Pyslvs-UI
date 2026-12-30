@@ -13,12 +13,27 @@ __email__ = "pyslvs@gmail.com"
 from typing import Sequence, List
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import QWidget, QVBoxLayout, QDialog
+from matplotlib import rc_context
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qt5agg import (
     FigureCanvasQTAgg,
     NavigationToolbar2QT,
 )
+from .theme import UI
+
+_CHART_STYLE = {
+    'figure.facecolor': UI['panel'],
+    'axes.facecolor': UI['field'],
+    'axes.edgecolor': UI['edge'],
+    'axes.labelcolor': UI['text'],
+    'axes.titlecolor': UI['text'],
+    'axes.grid': True,
+    'grid.color': UI['line'],
+    'xtick.color': UI['dim'],
+    'ytick.color': UI['dim'],
+    'text.color': UI['text'],
+}
 
 
 class DataChart(QWidget):
@@ -30,13 +45,15 @@ class DataChart(QWidget):
         """Input title and two axises, QChart class has no parent."""
         super(DataChart, self).__init__(parent)
         layout = QVBoxLayout(self)
-        figure = Figure()
+        with rc_context(_CHART_STYLE):
+            figure = Figure()
         canvas = FigureCanvasQTAgg(figure)
         layout.addWidget(NavigationToolbar2QT(canvas, self))
         layout.addWidget(canvas)
         self._ax = []
         for i in range(1, row * col + 1):
-            self._ax.append(figure.add_subplot(row, col, i, polar=polar))
+            with rc_context(_CHART_STYLE):
+                self._ax.append(figure.add_subplot(row, col, i, polar=polar))
 
         def set_margin(m: float) -> None:
             figure.tight_layout(pad=m)

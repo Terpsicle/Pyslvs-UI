@@ -9,12 +9,13 @@ __email__ = "pyslvs@gmail.com"
 
 from typing import Mapping, Tuple, Optional
 from qtpy.QtCore import Qt, QSize, QPointF, QLineF
-from qtpy.QtGui import QImage, QPainter, QBrush, QPen, QIcon, QPixmap, QFont
+from qtpy.QtGui import QImage, QPainter, QBrush, QPen, QIcon, QPixmap, QFont, QColor
 from pyslvs import edges_view
 from pyslvs.graph import Graph, external_loop_layout
 from pyslvs_ui.info import logger
-from .color import color_qt, color_num
-from .canvas import convex_hull, LINK_COLOR
+from .color import color_num
+from .canvas import convex_hull
+from .theme import Skin, SCREEN, PAPER
 
 _Pos = Mapping[int, Tuple[float, float]]
 
@@ -68,11 +69,16 @@ def graph2icon(
     engine: str = "",
     pos: Optional[_Pos] = None
 ) -> QIcon:
-    """Draw a generalized chain graph."""
+    """Draw a generalized chain graph.
+
+    The icon has the screen colors in the "Off" state,
+    and the colors for the saved pictures in the "On" state.
+    """
     if engine:
         pos = engine_picker(g, engine, node_mode)
     if pos is None:
         raise ValueError("no engine selected")
+    icon = QIcon()
     if not pos:
         pixmap = QPixmap(width, width)
         pixmap.fill(Qt.transparent)
@@ -85,12 +91,33 @@ def graph2icon(
         if abs(y) > width_bound:
             width_bound = y
     width_bound *= 2.5
+    for skin, state in ((SCREEN, QIcon.Off), (PAPER, QIcon.On)):
+        icon.addPixmap(_draw_graph(
+            g, width, node_mode, show_label, monochrome, except_node, pos,
+            width_bound, skin
+        ), QIcon.Normal, state)
+    return icon
+
+
+def _draw_graph(
+    g: Graph,
+    width: int,
+    node_mode: bool,
+    show_label: bool,
+    monochrome: bool,
+    except_node: Optional[int],
+    pos: _Pos,
+    width_bound: float,
+    skin: Skin
+) -> QPixmap:
+    """Draw the graph with the colors of the skin."""
     image = QImage(
         QSize(int(width_bound), int(width_bound)),
         QImage.Format_ARGB32_Premultiplied
     )
     image.fill(Qt.transparent)
     painter = QPainter(image)
+    painter.setRenderHint(QPainter.Antialiasing)
     painter.translate(image.width() / 2, image.height() / 2)
     pen = QPen()
     r = int(width_bound / 50)
@@ -105,18 +132,16 @@ def graph2icon(
             if except_node in {l1, l2}:
                 pen.setColor(Qt.gray)
             else:
-                pen.setColor(Qt.black)
+                pen.setColor(QColor(skin.ink))
             painter.setPen(pen)
             painter.drawLine(QLineF(pos[l1][0], -pos[l1][1], pos[l2][0], -pos[l2][1]))
     else:
-        color = color_qt('dark-gray') if monochrome else LINK_COLOR
-        color.setAlpha(150)
-        painter.setBrush(QBrush(color))
+        painter.setBrush(skin.fill(monochrome, .6))
         for link in g.vertices:
             if link == except_node:
                 pen.setColor(Qt.gray)
             else:
-                pen.setColor(Qt.black)
+                pen.setColor(QColor(skin.ink))
             painter.setPen(pen)
 
             painter.drawPolygon(*convex_hull([
@@ -127,24 +152,26 @@ def graph2icon(
     # Draw vertices
     for k, (x, y) in pos.items():
         if node_mode:
-            color = color_num(len(list(g.neighbors(k))) - 1)
+            color = skin.color(
+                color_num(len(list(g.neighbors(k))) - 1).getRgb()[:3])
             if k == except_node:
                 color.setAlpha(150)
         else:
             if monochrome:
-                color = Qt.black
+                color = QColor(skin.ink)
             elif except_node in dict(edges_view(g))[k]:
-                color = color_qt('green')
+                color = skin.color('green')
             else:
-                color = color_qt('blue')
+                color = skin.color('blue')
         pen.setColor(color)
         painter.setPen(pen)
         painter.setBrush(QBrush(color))
         point = QPointF(x, -y)
         painter.drawEllipse(point, r, r)
         if show_label:
-            pen.setColor(Qt.darkMagenta)
+            pen.setColor(QColor(skin.label))
             painter.setPen(pen)
             painter.drawText(point, str(k))
     painter.end()
-    return QIcon(QPixmap.fromImage(image).scaledToWidth(width))
+    return QPixmap.fromImage(
+        image.scaledToWidth(width, Qt.SmoothTransformation))

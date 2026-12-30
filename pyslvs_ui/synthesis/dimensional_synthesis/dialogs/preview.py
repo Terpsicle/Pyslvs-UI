@@ -13,16 +13,14 @@ from typing import Tuple, List, Dict, Sequence, Any
 from numpy import linspace, concatenate
 from qtpy.QtCore import Slot, Qt, QTimer, QPointF, QRectF, QSizeF
 from qtpy.QtWidgets import QDialog, QWidget
-from qtpy.QtGui import QPen, QFont, QPaintEvent
+from qtpy.QtGui import QColor, QPen, QPaintEvent
 from pyslvs import (
     color_rgb, get_vlinks, VPoint, VLink, parse_vpoints, efd_fitting,
 )
 from pyslvs.optimization import (
     norm_path, curvature, cross_correlation, path_signature,
 )
-from pyslvs_ui.graphics import (
-    AnimationCanvas, color_qt, LINK_COLOR, DataChartDialog,
-)
+from pyslvs_ui.graphics import AnimationCanvas, DataChartDialog
 from .preview_ui import Ui_Dialog
 
 _Coord = Tuple[float, float]
@@ -125,7 +123,7 @@ class _DynamicCanvas(AnimationCanvas):
         # Draw points
         for i in range(len(self.vpoints)):
             self.__draw_point(i)
-
+        self.draw_labels([])
         self.painter.end()
 
         if self.error:
@@ -155,12 +153,13 @@ class _DynamicCanvas(AnimationCanvas):
 
         The link color will be the default color.
         """
-        pen = QPen(Qt.black if self.monochrome else color_qt('blue'))
+        pen = QPen(QColor(self.skin.ink) if self.monochrome
+                   else self.skin.color('blue'))
         pen.setWidth(self.link_width)
         self.painter.setPen(pen)
-        brush = color_qt('dark-gray') if self.monochrome else LINK_COLOR
-        brush.setAlphaF(0.70)
-        self.painter.setBrush(brush)
+        pen.setJoinStyle(Qt.RoundJoin)
+        self.painter.setPen(pen)
+        self.painter.setBrush(self.skin.fill(self.monochrome, 0.70))
         qpoints = tuple(
             QPointF(self.pos[i][0], -self.pos[i][1]) * self.zoom
             for i in points if self.pos[i] and (not isnan(self.pos[i][0]))
@@ -169,14 +168,11 @@ class _DynamicCanvas(AnimationCanvas):
             self.painter.drawPolygon(*qpoints)
         self.painter.setBrush(Qt.NoBrush)
         if self.show_point_mark and name != VLink.FRAME and qpoints:
-            pen.setColor(Qt.darkGray)
-            self.painter.setPen(pen)
-            self.painter.setFont(QFont('Arial', self.font_size))
             cen_x = sum(self.pos[i][0] for i in points if self.pos[i])
             cen_y = sum(self.pos[i][1] for i in points if self.pos[i])
-            self.painter.drawText(
-                QPointF(cen_x, -cen_y) * self.zoom / len(points),
-                f"[{name}]"
+            self.add_label(
+                name, QPointF(cen_x, -cen_y) * self.zoom / len(points), name,
+                0 if len(points) > 2 else 5, True
             )
 
     def __draw_path(self) -> None:
@@ -191,14 +187,14 @@ class _DynamicCanvas(AnimationCanvas):
                 continue
             if i in self.target_path:
                 if self.monochrome:
-                    color = color_qt('black')
+                    color = self.skin.color('black')
                 else:
-                    color = color_qt('dark-orange')
+                    color = self.skin.color('dark-orange')
             else:
                 if self.monochrome:
-                    color = color_qt('gray')
+                    color = self.skin.color('gray')
                 else:
-                    color = color_qt('green')
+                    color = self.skin.color('green')
             pen.setColor(color)
             self.painter.setPen(pen)
             self.draw_curve(path)

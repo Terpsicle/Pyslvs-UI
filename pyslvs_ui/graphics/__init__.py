@@ -8,9 +8,10 @@ __license__ = "AGPL"
 __email__ = "pyslvs@gmail.com"
 
 from .color import color_num, color_icon, color_qt, target_path_style
+from .theme import SCREEN, PAPER, Skin, UI, apply_theme
 from .chart import DataChart, DataChartDialog
 from .canvas import (
-    LINK_COLOR, BaseCanvas, AnimationCanvas, PreviewCanvas, convex_hull,
+    BaseCanvas, AnimationCanvas, PreviewCanvas, convex_hull,
     RangeDetector,
 )
 from .nx_layout import graph2icon, engine_picker, engines

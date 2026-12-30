@@ -294,10 +294,10 @@ class MainCanvas(MainCanvasBase):
                           self)
         event.accept()
 
-    def grab_no_background(self) -> QPixmap:
-        """Grab function without background."""
+    def grab_picture(self, *, transparent: bool) -> QPixmap:
+        """Take a picture with the paper colors, to be saved or copied."""
         image = QImage(self.size(), QImage.Format_ARGB32_Premultiplied)
-        image.fill(Qt.transparent)
+        image.fill(Qt.transparent if transparent else Qt.white)
         self.switch_grab()
         self.painter.begin(image)
         self.render(self.painter, QPoint(), QRegion(), QWidget.DrawChildren)

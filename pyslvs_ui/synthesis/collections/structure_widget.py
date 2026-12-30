@@ -19,7 +19,7 @@ from qtpy.QtWidgets import (
     QWidget,
     QApplication,
 )
-from qtpy.QtGui import QImage, QPainter, QPixmap
+from qtpy.QtGui import QIcon, QImage, QPainter, QPixmap
 from pyslvs.graph import (
     Graph,
     link_assortment,
@@ -262,7 +262,8 @@ class StructureWidget(QWidget, Ui_Form):
             return
         icon_size = self.collection_list.iconSize()
         width = icon_size.width()
-        image = self.collection_list.item(0).icon().pixmap(icon_size).toImage()
+        image = self.collection_list.item(0).icon().pixmap(
+            icon_size, QIcon.Normal, QIcon.On).toImage()
         image_main = QImage(QSize(
             lateral if count > lateral else count,
             (count // lateral) + bool(count % lateral)
@@ -270,7 +271,8 @@ class StructureWidget(QWidget, Ui_Form):
         image_main.fill(Qt.transparent)
         painter = QPainter(image_main)
         for row in range(count):
-            image = self.collection_list.item(row).icon().pixmap(icon_size).toImage()
+            image = self.collection_list.item(row).icon().pixmap(
+            icon_size, QIcon.Normal, QIcon.On).toImage()
             painter.drawImage(QPointF(row % lateral, row // lateral) * width, image)
         painter.end()
         pixmap = QPixmap()

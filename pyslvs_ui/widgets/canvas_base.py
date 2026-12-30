@@ -16,11 +16,9 @@ from dataclasses import dataclass, field
 from math import degrees, sin, cos, atan2, hypot
 from qtpy.QtCore import Signal, Slot, Qt, QRectF, QPoint, QPointF, QLineF
 from qtpy.QtWidgets import QApplication
-from qtpy.QtGui import QPolygonF, QFont, QPen, QColor, QPaintEvent, QMouseEvent
+from qtpy.QtGui import QPolygonF, QPen, QColor, QPaintEvent, QMouseEvent
 from pyslvs import VJoint, VPoint, VLink
-from pyslvs_ui.graphics import (
-    convex_hull, BaseCanvas, color_qt, LINK_COLOR, RangeDetector,
-)
+from pyslvs_ui.graphics import convex_hull, BaseCanvas, RangeDetector
 
 if TYPE_CHECKING:
     from pyslvs_ui.widgets import MainWindowBase
@@ -184,6 +182,23 @@ class MainCanvasBase(BaseCanvas, ABC):
         self.width_old = None
         self.height_old = None
 
+    def __draw_welcome(self) -> None:
+        """Tell what to do with an empty canvas."""
+        center = QPointF(self.width() / 2 - self.ox,
+                         self.height() / 2 - self.oy)
+        for text, size, color, y in (
+            ("Nothing to show yet", 6, self.skin.label, -46),
+            ("Open an example or a project from the toolbar,",
+             1, self.skin.label_dim, -8),
+            ("or hold Alt and click here to add the first point.",
+             1, self.skin.label_dim, 16),
+        ):
+            self.painter.setFont(self.text_font(size))
+            self.painter.setPen(QColor(color))
+            self.painter.drawText(
+                QRectF(center.x() - 300, center.y() + y, 600, 30),
+                Qt.AlignCenter, text)
+
     def __draw_frame(self) -> None:
         """Draw an external frame."""
         pos_x = self.width() - self.ox
@@ -199,35 +214,32 @@ class MainCanvasBase(BaseCanvas, ABC):
         """Draw a point."""
         connected = len(vpt.links) - 1
         if vpt.type in {VJoint.P, VJoint.RP}:
-            pen = QPen(color_qt(vpt.color))
+            skin = self.skin
+            pen = QPen(skin.color(vpt.color))
             pen.setWidth(2)
             # Draw slot point and pin point
             for j, (cx, cy) in enumerate(vpt.c):
                 # Slot point
                 if j == 0 or vpt.type == VJoint.P:
                     if self.monochrome:
-                        color = Qt.black
+                        color = QColor(skin.ink)
                     else:
-                        color = color_qt(vpt.color)
+                        color = skin.color(vpt.color)
                     pen.setColor(color)
                     self.painter.setPen(pen)
                     cp = QPointF(cx, -cy) * self.zoom
                     jr = self.joint_size * (2 if j == 0 else 1)
                     rp = QPointF(jr, -jr)
                     self.painter.drawRect(QRectF(cp + rp, cp - rp))
-                    if self.show_point_mark:
-                        pen.setColor(Qt.darkGray)
-                        self.painter.setPen(pen)
-                        text = f"[Point{i}]"
-                        if self.show_dimension:
-                            text += f":({cx:.02f}, {cy:.02f})"
-                        self.painter.drawText(cp + rp, text)
+                    if j == 0:
+                        self.point_label(i, cx, cy, cp)
                 else:
                     grounded = (len(vpt.c) == len(vpt.links)
                                 and vpt.links[j] == VLink.FRAME)
                     self.draw_point(i, cx, cy, grounded, vpt.color, connected)
             # Slider line
-            pen.setColor(color_qt(vpt.color).darker())
+            color = QColor(skin.ink) if self.monochrome else skin.color(vpt.color)
+            pen.setColor(color.darker(140))
             self.painter.setPen(pen)
             line_m = QLineF(
                 QPointF(vpt.c[1, 0], -vpt.c[1, 1]) * self.zoom,
@@ -250,20 +262,20 @@ class MainCanvasBase(BaseCanvas, ABC):
                             connected)
         # For selects function
         if self.select_mode == SelectMode.JOINT and (i in self.selections):
-            pen = QPen(QColor(161, 16, 239))
+            pen = QPen(QColor(self.skin.select))
             pen.setWidth(3)
             self.painter.setPen(pen)
-            self.painter.drawRect(QRectF(
-                vpt.cx * self.zoom - 12,
-                vpt.cy * -self.zoom - 12,
-                24, 24
-            ))
+            self.draw_circle(QPointF(vpt.cx, -vpt.cy) * self.zoom,
+                             self.joint_size + 7)
 
     def __draw_link(self, vlink: VLink) -> None:
         """Draw a link."""
         if vlink.name == VLink.FRAME or not vlink.points:
             return
+        skin = self.skin
         pen = QPen()
+        pen.setCapStyle(Qt.RoundCap)
+        pen.setJoinStyle(Qt.RoundJoin)
         # Rearrange: Put the nearest point to the next position.
         qpoints = convex_hull(
             [(c.x * self.zoom, c.y * -self.zoom)
@@ -273,25 +285,21 @@ class MainCanvasBase(BaseCanvas, ABC):
             and self.vlinks.index(vlink) in self.selections
         ):
             pen.setWidth(self.link_width + 6)
-            pen.setColor(Qt.black if self.monochrome else QColor(161, 16, 239))
+            pen.setColor(QColor(skin.select))
             self.painter.setPen(pen)
             self.painter.drawPolygon(*qpoints)
         pen.setWidth(self.link_width)
-        pen.setColor(Qt.black if self.monochrome else color_qt(vlink.color))
+        pen.setColor(QColor(skin.ink) if self.monochrome
+                     else skin.color(vlink.color))
         self.painter.setPen(pen)
         self.painter.drawPolygon(*qpoints)
         if not self.show_point_mark:
             return
-        pen.setColor(Qt.darkGray)
-        self.painter.setPen(pen)
         p_count = len(qpoints)
         cen_x = sum(p.x() for p in qpoints) / p_count
         cen_y = sum(p.y() for p in qpoints) / p_count
-        self.painter.drawText(
-            QRectF(cen_x - 50, cen_y - 50, 100, 100),
-            Qt.AlignCenter,
-            f'[{vlink.name}]'
-        )
+        self.add_label(vlink.name, QPointF(cen_x, cen_y), vlink.name,
+                       0 if p_count > 2 else 7, True)
 
     def __draw_path(self) -> None:
         """Draw paths. Recording first."""
@@ -312,9 +320,12 @@ class MainCanvasBase(BaseCanvas, ABC):
                 continue
             vpoint = self.vpoints[i]
             if self.monochrome:
-                color = color_qt('gray')
+                color = self.skin.color('gray')
             else:
-                color = color_qt(vpoint.color)
+                color = self.skin.color(vpoint.color)
+            if self.skin.dark:
+                # The paths should not be louder than the mechanism
+                color.setAlphaF(.6)
             pen.setColor(color)
             pen.setWidth(self.path_width)
             self.painter.setPen(pen)
@@ -482,9 +493,8 @@ class MainCanvasBase(BaseCanvas, ABC):
         # 'self' is the instance of 'DynamicCanvas'.
         BaseCanvas.paintEvent(self, event)
         # Draw links except ground
-        brush = color_qt('dark-gray') if self.monochrome else LINK_COLOR
-        brush.setAlphaF(self.transparency)
-        self.painter.setBrush(brush)
+        self.painter.setBrush(self.skin.fill(self.monochrome,
+                                             self.transparency))
         for vlink in self.vlinks[1:]:
             self.__draw_link(vlink)
         self.painter.setBrush(Qt.NoBrush)
@@ -493,10 +503,10 @@ class MainCanvasBase(BaseCanvas, ABC):
             self.__draw_path()
         # Draw solving path
         if self.show_target_path:
-            self.painter.setFont(QFont("Arial", self.font_size + 5))
+            self.painter.setFont(self.text_font(3))
             self.draw_ranges()
             self.draw_target_path()
-            self.painter.setFont(QFont("Arial", self.font_size))
+            self.painter.setFont(self.text_font())
         # Draw points
         for i, vpoint in enumerate(self.vpoints):
             self.__draw_point(i, vpoint)
@@ -512,20 +522,31 @@ class MainCanvasBase(BaseCanvas, ABC):
                                                    self.vpoints)
                     pen = QPen()
                     pen.setWidth(self.link_width + 3)
-                    pen.setColor(QColor(161, 16, 239))
+                    pen.setColor(QColor(self.skin.select))
                     self.painter.setPen(pen)
                     self.painter.drawPolygon(QPolygonF([QPointF(x, y)
                                                         for x, y in pos]))
+        if not self.vpoints and not self.show_target_path and self.skin.dark:
+            self.__draw_welcome()
+        # Draw the names over the mechanism
+        zoom = self.zoom
+        joints = [QPointF(p.cx * zoom, p.cy * -zoom) for p in self.vpoints]
+        self.draw_labels([
+            (joints[a], joints[b])
+            for vlink in self.vlinks[1:]
+            for i, a in enumerate(vlink.points) for b in vlink.points[i + 1:]
+        ])
+        self.draw_scale_bar()
         # Draw a colored frame for free move mode
         if self.free_move != FreeMode.NO_FREE_MOVE:
             pen = QPen()
             if self.free_move == FreeMode.TRANSLATE:
-                pen.setColor(QColor(161, 16, 229))
+                pen.setColor(QColor(self.skin.select))
             elif self.free_move == FreeMode.ROTATE:
                 pen.setColor(QColor(219, 162, 6))
             elif self.free_move == FreeMode.REFLECT:
                 pen.setColor(QColor(79, 249, 193))
-            pen.setWidth(8)
+            pen.setWidth(4)
             self.painter.setPen(pen)
             self.__draw_frame()
         # Rectangular selection
