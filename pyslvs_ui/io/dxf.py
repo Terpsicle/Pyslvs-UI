@@ -49,7 +49,8 @@ def dxf_boundary(
     hole_diameter: float,
     interval: float,
     version: str,
-    file_name: str
+    file_name: str,
+    with_frame: bool = False
 ):
     """Create parts sketch in same file."""
     vlinks: Dict[str, List[int]] = {}
@@ -72,7 +73,7 @@ def dxf_boundary(
         vlinks,
         key=lambda n: min(vpoints[p].cx for p in vlinks[n])
     ):
-        if name == VLink.FRAME:
+        if name == VLink.FRAME and not with_frame:
             continue
         # Draw joint holes
         x_min = min(vpoints[p].cx for p in vlinks[name])

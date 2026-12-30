@@ -226,6 +226,14 @@ class DxfOutputDialog(OutputDialog):
             QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Preferred)
         )
         self.assembly_layout.insertLayout(3, layout)
+        # Fixed frame
+        self.frame_part_option = QCheckBox("Include the fixed frame", self)
+        self.frame_part_option.setChecked(True)
+        self.frame_part_option.setToolTip(
+            "Add the plate that holds the fixed joints.\n"
+            "Sliding joints are drawn as plain holes, not slots."
+        )
+        self.assembly_layout.insertWidget(4, self.frame_part_option)
 
     def do(self, dir_str: QDir) -> bool:
         """Output types:
@@ -250,6 +258,7 @@ class DxfOutputDialog(OutputDialog):
                 self.interval_option.value()
                 if self.use_interval.isChecked() else 0.,
                 version,
-                file_name
+                file_name,
+                self.frame_part_option.isChecked()
             )
         return True
